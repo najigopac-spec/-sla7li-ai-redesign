@@ -1,0 +1,6 @@
+'use client';
+import { useActionState,useState } from 'react';
+import { signInStaff } from '@/actions/staff-auth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+export function StaffLoginForm({next}:{next:string}){const [state,action,pending]=useActionState(signInStaff,{});const [email,setEmail]=useState('');return <form action={action} className="stack" noValidate><input type="hidden" name="next" value={next}/><input type="text" hidden name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"/><label className="field" htmlFor="staff-email">البريد الإلكتروني<Input id="staff-email" className="field-control" name="email" type="email" autoComplete="username" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} aria-describedby={state.error?'login-error':undefined}/></label><label className="field" htmlFor="staff-password">كلمة المرور<Input id="staff-password" className="field-control" name="password" type="password" autoComplete="current-password" maxLength={256} aria-describedby={state.error?'login-error':undefined}/></label>{state.error&&<p id="login-error" role="alert" className="text-small text-destructive">{state.error}</p>}<Button className="site-button w-full" type="submit" disabled={pending}>{pending?'جارٍ تسجيل الدخول…':'تسجيل الدخول'}</Button></form>}

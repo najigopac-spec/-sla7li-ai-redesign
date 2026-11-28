@@ -1,0 +1,2 @@
+import { PublicSubmissionForm } from './public-submission-form';
+export function ReviewForm({id}:{id:string}){return <section className="surface stack"><h2 className="text-heading-h2" data-design-type="heading-h2">كتب تقييمك</h2><PublicSubmissionForm kind="review" endpoint={`${process.env.PREVIEW_BASE_PATH??''}/api/public/reviews`} craftsmanId={id} flowUse="use:ecd38e59-4491-4087-8ef4-8daf30d425b6" submitUse="use:ecd38e59-4491-4087-8ef4-8daf30d425b6" buttonLabel="أرسل التقييم"/></section>}

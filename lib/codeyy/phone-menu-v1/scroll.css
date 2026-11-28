@@ -1,0 +1,27 @@
+/* codeyy phone-menu v1 b0bbfa356f22441c7b8a362069a27459cd2abb5a920b89098643c2fbc21ffa6f */
+/* An in-flow fallback panel (no native popover) keeps the base page scroll. */
+:root:has([data-codeyy-phone-menu-open="page"]:not([data-codeyy-menu-inflow]), [data-codeyy-phone-menu-open="page-and-body"]:not([data-codeyy-menu-inflow])),
+body:has([data-codeyy-phone-menu-open="body"]:not([data-codeyy-menu-inflow]), [data-codeyy-phone-menu-open="page-and-body"]:not([data-codeyy-menu-inflow])),
+:root:has([data-codeyy-phone-menu-open]:not([data-codeyy-menu-inflow])) [data-codeyy-page-scroll] {
+  overflow: hidden !important;
+}
+[data-codeyy-phone-menu-open][data-codeyy-fit-menu]:not([data-codeyy-menu-inflow]) {
+  overflow-y: auto;
+  max-block-size: var(--codeyy-menu-space);
+  overscroll-behavior-y: contain;
+}
+
+/* Discard only browser popover chrome. Project styles retain precedence. */
+:where([data-codeyy-fit-menu]:popover-open) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: unset;
+  color: inherit;
+}
+[data-codeyy-fit-menu][popover] {
+  position: fixed;
+  box-sizing: border-box;
+  inset: auto auto var(--codeyy-menu-bottom) var(--codeyy-menu-left);
+  width: var(--codeyy-menu-width);
+}

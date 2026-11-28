@@ -1,0 +1,2 @@
+import { PublicSubmissionForm } from './public-submission-form';
+export function CraftsmanRegisterForm(){return <PublicSubmissionForm kind="registration" endpoint={`${process.env.PREVIEW_BASE_PATH??''}/api/public/craftsman-registration`} flowUse="use:b2499cb6-9f9e-443a-9460-390c2cd5391d" submitUse="use:461cbb95-ee91-4024-b0bb-a4ecdbec810c" cityUse="use:1f7c8e23-f09d-4614-812a-e432f1f07891" optionUse="use:68b0b63d-a98d-49cb-887d-fcfd76552f7a" buttonLabel="أرسل طلب التسجيل"><p>غادي تبان بطاقتك في الدليل من بعد اعتماد التسجيل.</p></PublicSubmissionForm>}

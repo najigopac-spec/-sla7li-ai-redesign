@@ -1,0 +1,52 @@
+.root { min-inline-size: 0; max-inline-size: 100%; }
+/* Anchor the wide children on the physical left, even inside an RTL page. */
+.viewport { direction: ltr; overflow: hidden; inline-size: 100%; }
+.track { display: flex; flex-direction: row; inline-size: 100%; }
+.group {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  gap: var(--marquee-gap);
+  padding: 0;
+  padding-inline: calc(var(--marquee-gap) / 2);
+  margin: 0;
+  list-style: none;
+  animation: marquee-left var(--marquee-duration) linear infinite;
+}
+.item { flex: 0 0 auto; white-space: nowrap; unicode-bidi: isolate; }
+.track[data-motion="right"] > .group { animation-name: marquee-right; }
+.root[data-paused="true"] .group,
+.root:hover .group,
+.viewport:focus-within .group { animation-play-state: paused; }
+.control {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  min-block-size: 44px;
+  padding-inline: 1em;
+  margin-block-start: 0.5em;
+  cursor: pointer;
+}
+.control:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@keyframes marquee-left { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes marquee-right { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .group {
+    animation: none;
+    transform: none;
+    inline-size: 100%;
+    flex-wrap: wrap;
+  }
+  .item { flex-shrink: 1; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .group[aria-hidden="true"], .control { display: none; }
+}
+@media print {
+  .group { animation: none; transform: none; inline-size: 100%; flex-wrap: wrap; }
+  .item { flex-shrink: 1; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .group[aria-hidden="true"], .control { display: none; }
+}

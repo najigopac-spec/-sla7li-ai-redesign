@@ -1,0 +1,2 @@
+import { Badge } from '@/components/ui/badge';
+export function StatusBadge({label,status,useId}:{label:string;status:string;useId:string}){const tone=['approved','closed','published'].includes(status)?'success':['pending','in_progress'].includes(status)?'warning':status==='rejected'?'error':'muted';return <Badge variant="outline" className="status-badge text-small" data-design-type="small" data-tone={tone} data-project-use={useId}>{label}</Badge>}

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "kind": "local",
+  "actors": {
+    "مشرف المنصّة": {
+      "role": "admin"
+    }
+  },
+  "login": {
+    "transport": "browser",
+    "path": "/login"
+  },
+  "provisioning": {
+    "trigger": "before-login",
+    "source": null,
+    "assignRole": null,
+    "readRole": null
+  }
+}

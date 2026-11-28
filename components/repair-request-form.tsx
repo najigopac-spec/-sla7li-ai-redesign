@@ -1,0 +1,2 @@
+import { PublicSubmissionForm } from './public-submission-form';
+export function RepairRequestForm({device,description}:{device:string;description:string}){return <PublicSubmissionForm kind="repair" endpoint={`${process.env.PREVIEW_BASE_PATH??''}/api/public/repair-request`} defaults={{device,description}} flowUse="use:f2062df9-126c-454a-9280-23992f306733" submitUse="use:1dac5c2b-f579-40d6-adf0-0b9811d13816" cityUse="use:c5ed6945-0f62-4e8c-84ec-58d50460dd9f" optionUse="use:41060944-ef40-4921-859d-ad536fd33a8e" buttonLabel="أرسل الطلب"/>}

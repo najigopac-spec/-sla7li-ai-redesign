@@ -1,0 +1,2 @@
+import { TriangleAlert } from 'lucide-react';
+export function SafetyNote({useId}:{useId:string}){return <aside className="surface safety-note" data-project-use={useId}><TriangleAlert aria-hidden="true"/><p className="text-body" data-design-type="body">هذا <span className="whitespace-nowrap">تشخيص محتمل</span> فقط وليس تشخيصاً مؤكداً. لا نقدّم أسعاراً. <span className="whitespace-nowrap">قطع الكهرباء</span> قبل أي فحص، وإلا كان شك استشير صنايعي مختص.</p></aside>}
