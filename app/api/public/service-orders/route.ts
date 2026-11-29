@@ -1,1 +1,190 @@
 
+
+import { and, eq } from 'drizzle-orm';
+
+import { guardPublicSubmission } from '@/lib/public-form-guard';
+import { openDb } from '@/lib/db';
+import { craftsmen, serviceOrders } from '@/lib/schema';
+import { cities, isOption, DESCRIPTION_MAX } from '@/lib/constants';
+import {
+  isUuid,
+  normalizePhone,
+  SAVE_ERROR
+} from '@/lib/validation/submissions';
+
+const PUBLIC_SUBMISSION = {
+  resource: 'service-orders',
+  moderation: 'auto',
+  rateLimit: {
+    max: 5,
+    windowMs: 60_000
+  },
+  honeypot: true
+} as const;
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+
+  const rejected = guardPublicSubmission(
+    request,
+    PUBLIC_SUBMISSION,
+    body
+  );
+
+  if (rejected) return rejected;
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return Response.json(
+      { ok: false, error: 'المرجو مراجعة البيانات.' },
+      { status: 400 }
+    );
+  }
+
+  const data = body as Record<string, unknown>;
+
+  const read = (key: string) =>
+    typeof data[key] === 'string'
+      ? (data[key] as string).trim()
+      : '';
+
+  const craftsmanId = read('craftsmanId');
+  const customerName = read('customerName');
+  const customerPhone = normalizePhone(read('customerPhone'));
+  const city = read('city');
+  const serviceDescription = read('serviceDescription');
+  const submissionToken = read('submissionToken');
+  const amountText = read('serviceAmount');
+
+  const fields: Record<string, string> = {};
+
+  if (!isUuid(craftsmanId)) {
+    fields.craftsmanId = 'الصنايعي غير صالح.';
+  }
+
+  if (!customerName || customerName.length > 80) {
+    fields.customerName = 'المرجو كتابة الاسم.';
+  }
+
+  if (!customerPhone) {
+    fields.customerPhone = 'المرجو كتابة رقم هاتف مغربي صالح.';
+  }
+
+  if (!isOption(cities, city)) {
+    fields.city = 'المرجو اختيار المدينة.';
+  }
+
+  if (
+    !serviceDescription ||
+    serviceDescription.length > DESCRIPTION_MAX
+  ) {
+    fields.serviceDescription = 'المرجو وصف الخدمة باختصار.';
+  }
+
+  if (!isUuid(submissionToken)) {
+    fields.submissionToken = 'أعد تحميل الصفحة وحاول مجدداً.';
+  }
+
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(amountText)) {
+    fields.serviceAmount = 'المرجو إدخال مبلغ صحيح.';
+  }
+
+  const amount = Number(amountText);
+  const amountCents = Math.round(amount * 100);
+
+  if (
+    !Number.isSafeInteger(amountCents) ||
+    amountCents <= 0 ||
+    amountCents > 999999999999
+  ) {
+    fields.serviceAmount = 'المبلغ غير صالح.';
+  }
+
+  if (Object.keys(fields).length) {
+    return Response.json(
+      {
+        ok: false,
+        error: 'المرجو مراجعة البيانات.',
+        fields
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const db = await openDb();
+
+    const [approvedCraftsman] = await db
+      .select({ id: craftsmen.id })
+      .from(craftsmen)
+      .where(
+        and(
+          eq(craftsmen.id, craftsmanId),
+          eq(craftsmen.status, 'approved')
+        )
+      )
+      .limit(1);
+
+    if (!approvedCraftsman) {
+      return Response.json(
+        {
+          ok: false,
+          error: 'هذا الصنايعي غير متاح لاستقبال الطلبات.'
+        },
+        { status: 404 }
+      );
+    }
+
+    const feeCents = Math.round(amountCents * 0.10);
+    const craftsmanCents = amountCents - feeCents;
+
+    const money = (cents: number) => (cents / 100).toFixed(2);
+
+    const [created] = await db
+      .insert(serviceOrders)
+      .values({
+        craftsmanId,
+        customerName,
+        customerPhone,
+        city,
+        serviceDescription,
+        serviceAmount: money(amountCents),
+        platformFeePercent: '10',
+        platformFeeAmount: money(feeCents),
+        craftsmanAmount: money(craftsmanCents),
+        status: 'new',
+        paymentStatus: 'unpaid',
+        submissionToken
+      })
+      .onConflictDoNothing({
+        target: serviceOrders.submissionToken
+      })
+      .returning({ id: serviceOrders.id });
+
+    if (created) {
+      return Response.json(
+        {
+          ok: true,
+          orderId: created.id,
+          message: 'تم إرسال طلب الخدمة بنجاح.'
+        },
+        { status: 201 }
+      );
+    }
+
+    return Response.json(
+      {
+        ok: true,
+        message: 'تم استلام الطلب مسبقاً.'
+      },
+      { status: 200 }
+    );
+  } catch {
+    return Response.json(
+      {
+        ok: false,
+        error: SAVE_ERROR
+      },
+      { status: 503 }
+    );
+  }
+}
