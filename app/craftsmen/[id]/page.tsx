@@ -18,6 +18,7 @@ import {
   RatingSummary
 } from '@/components/craftsman-card';
 import { ReviewForm } from '@/components/review-form';
+import { ServiceOrderForm } from '@/components/service-order-form';
 import { Pager } from '@/components/pager';
 
 const readProfile = cache(async (id: string) => {
@@ -166,6 +167,11 @@ export default async function Page({
           <p dir="auto">{profile.bio}</p>
         )}
       </section>
+
+      <ServiceOrderForm
+        craftsmanId={id}
+        defaultCity={profile.city}
+      />
 
       <section className="stack">
         <h2
