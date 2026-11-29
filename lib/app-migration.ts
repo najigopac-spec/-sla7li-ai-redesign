@@ -81,6 +81,62 @@ CREATE TABLE IF NOT EXISTS staff_session (
 
 CREATE INDEX IF NOT EXISTS staff_session_expiry_idx
 ON staff_session(expires_at);
+
+-- Sla7li AI service orders
+CREATE TABLE IF NOT EXISTS service_orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  craftsman_id uuid NOT NULL
+    REFERENCES craftsman(id),
+
+  customer_name text NOT NULL,
+  customer_phone text NOT NULL,
+  city text NOT NULL,
+  service_description text NOT NULL,
+
+  service_amount numeric(12,2) NOT NULL
+    CHECK (service_amount > 0),
+
+  platform_fee_percent numeric(5,2) NOT NULL DEFAULT 10
+    CHECK (platform_fee_percent = 10),
+
+  platform_fee_amount numeric(12,2) NOT NULL
+    CHECK (platform_fee_amount >= 0),
+
+  craftsman_amount numeric(12,2) NOT NULL
+    CHECK (craftsman_amount >= 0),
+
+  status text NOT NULL DEFAULT 'new'
+    CHECK (
+      status IN (
+        'new',
+        'accepted',
+        'in_progress',
+        'completed',
+        'cancelled'
+      )
+    ),
+
+  payment_status text NOT NULL DEFAULT 'unpaid'
+    CHECK (
+      payment_status IN (
+        'unpaid',
+        'paid',
+        'refunded'
+      )
+    ),
+
+  submission_token uuid NOT NULL UNIQUE,
+
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS service_orders_craftsman_idx
+ON service_orders(craftsman_id, status, created_at);
+
+CREATE INDEX IF NOT EXISTS service_orders_status_idx
+ON service_orders(status, created_at);
 `;
 
 let initialization: Promise<void> | undefined;
