@@ -589,4 +589,88 @@ textarea.field-control { min-block-size:calc(var(--space-unit)*14); resize:verti
 @media (max-width:1023px) { .admin-table,.admin-table tbody { display:grid; gap:calc(var(--space-unit)*2); } .admin-table thead { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); } .admin-table tbody tr { display:grid; min-inline-size:0; padding:calc(var(--space-unit)*2); background:var(--card); border:var(--notice-stroke) solid var(--border); border-radius:var(--space-card-radius); } .admin-table td { display:block; } .admin-table td:last-child { border:0; } .cell-label { display:block; color:var(--muted-foreground); font-size:var(--type-small); } }
 .directory-grid[data-few="true"]:has(> :only-child) { max-inline-size:calc(var(--space-list-min)*1.35); }
 
+/* SLA7LI AI — REDESIGN 2027 */
+:root {
+  --background: #ffffff;
+  --foreground: #15352f;
+  --card: #f2f8f4;
+  --card-foreground: #15352f;
+  --primary: #0b6b55;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f5ed;
+  --secondary-foreground: #0b6b55;
+  --muted: #f2f8f4;
+  --muted-foreground: #668078;
+  --accent: #18a77b;
+  --accent-foreground: #ffffff;
+  --border: #dcebe2;
+  --input: #dcebe2;
+  --ring: #18a77b;
+  --success: #16865e;
+}
+
+.hero {
+  gap: 2rem;
+  padding: 2rem;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #f0faf4, #ffffff);
+}
+
+.hero-media {
+  border-radius: 24px;
+  box-shadow: 0 15px 40px #0b6b5518;
+}
+
+.hero-copy h1 {
+  color: #0b6b55;
+}
+
+.hero-actions .site-button {
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.hero-actions .site-button:not(.border) {
+  background: #0b6b55;
+  color: white;
+}
+
+.hero-actions .site-button.border {
+  border-color: #0b6b55;
+  color: #0b6b55;
+}
+
+.surface {
+  background: #f2f8f4;
+  border-color: #dcebe2;
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+
+.step-number {
+  background: #dff3e8;
+  color: #0b6b55;
+}
+
+.site-header {
+  box-shadow: 0 2px 12px #0b6b5508;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    padding: 1rem;
+    border-radius: 18px;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .hero-media {
+    border-radius: 18px;
+  }
+}
+
+
 
