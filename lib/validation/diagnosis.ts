@@ -3,12 +3,12 @@ import {
   devices,
   specialties,
   DESCRIPTION_MAX,
-  isOption
+  isOption,
 } from '@/lib/constants';
 
 const diagnosisOptions = [
   ...devices,
-  ...specialties
+  ...specialties,
 ];
 
 export function diagnosisFields(
@@ -24,7 +24,7 @@ export function diagnosisFields(
   if (
     typeof description !== 'string' ||
     !description.trim() ||
-    description.length > DESCRIPTION_MAX
+    description.trim().length > DESCRIPTION_MAX
   ) {
     errors.description = 'وصف لينا المشكل باختصار.';
   }
