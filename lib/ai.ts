@@ -1,5 +1,5 @@
 
- // lib/ai.ts — Gemini AI gateway (server-side)
+// lib/ai.ts — Gemini AI gateway (server-side)
 
 export type CodeyyModel = "codeyy-pro" | "codeyy-fast";
 
@@ -39,7 +39,7 @@ const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models";
 
 const GEMINI_MODELS: Record<CodeyyModel, string> = {
-  "codeyy-pro": "gemini-4-hydrogen",
+  "codeyy-pro": "gemini-3.8-flash",
   "codeyy-fast": "gemini-3.5-flash-lite",
 };
 
@@ -100,19 +100,21 @@ export async function askAIWithStatus(
   const key = process.env.GEMINI_API_KEY;
 
   if (!key) {
-    throw new Error("Gemini API غير مهيأ. تحقق من GEMINI_API_KEY.");
+    throw new Error(
+      "Gemini API غير مهيأ. تحقق من GEMINI_API_KEY."
+    );
   }
 
   const model = GEMINI_MODELS[opts.model ?? "codeyy-fast"];
-
   const maxTokens = opts.maxTokens ?? 2048;
 
   if (!Number.isInteger(maxTokens) || maxTokens <= 0) {
-    throw new Error("maxTokens خاصو يكون رقماً صحيحاً أكبر من صفر.");
+    throw new Error(
+      "maxTokens خاصو يكون رقماً صحيحاً أكبر من صفر."
+    );
   }
 
   const contents = normalizeContents(opts);
-
   const url = `${GEMINI_API_URL}/${model}:generateContent`;
 
   let response: Response;
@@ -140,7 +142,11 @@ export async function askAIWithStatus(
       signal: opts.signal,
     });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
+    if (
+      error instanceof Error &&
+      (error.name === "AbortError" ||
+        error.name === "TimeoutError")
+    ) {
       throw error;
     }
 
@@ -149,7 +155,9 @@ export async function askAIWithStatus(
     );
   }
 
-  const data = (await response.json().catch(() => ({}))) as GeminiResponse;
+  const data = (await response
+    .json()
+    .catch(() => ({}))) as GeminiResponse;
 
   if (!response.ok) {
     throw new Error(
