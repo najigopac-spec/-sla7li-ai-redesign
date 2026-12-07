@@ -100,6 +100,17 @@ export default function CraftsmanMessagesPage() {
     }
   }, [selected, loadMessages]);
 
+  // تحديث الرسائل تلقائياً كل 5 ثوانٍ
+  useEffect(() => {
+    if (!selected) return;
+
+    const timer = window.setInterval(() => {
+      void loadMessages(selected);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [selected, loadMessages]);
+
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
