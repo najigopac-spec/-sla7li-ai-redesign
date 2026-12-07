@@ -401,8 +401,7 @@ export function DiagnoseForm({
             hidden
             id="fault-image"
             type="file"
-            accept="image/*"
-            capture="environment"
+            accept="image/jpeg,image/png,image/webp"
             disabled={busy || processing}
             className="field-control"
             aria-describedby={fields.image ? 'image-error' : undefined}
