@@ -54,7 +54,7 @@ export default function RootLayout({
   return (
     <html lang={APP_LOCALE} dir={DIR} className={fontClassName}>
       <body>
-        <header className="w-full border-b border-green-100 bg-white">
+        <header className="site-header w-full border-b border-blue-100 bg-white">
           <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6">
             <Link href="/" className="flex min-w-0 shrink-0 items-center">
               <Image
