@@ -1,7 +1,11 @@
 
+import { sql } from 'drizzle-orm';
 import { guardPublicSubmission } from '@/lib/public-form-guard';
 import { openDb } from '@/lib/db';
-import { craftsmen } from '@/lib/schema';
+import {
+  ensureCraftsmanAuthTables,
+  hashCraftsmanPassword
+} from '@/lib/craftsman-auth';
 import {
   SAVE_ERROR,
   validateSubmission
@@ -45,34 +49,45 @@ export async function POST(request: Request) {
   }
 
   try {
+    await ensureCraftsmanAuthTables();
+
     const db = await openDb();
 
-    await db
-      .insert(craftsmen)
-      .values({
-        name: data.name,
-        city: data.city,
+    const passwordHash = await hashCraftsmanPassword(
+      data.password
+    );
 
-        // التخصص الأول للتوافق مع النظام القديم
-        specialty: data.specialty,
-
-        // جميع التخصصات المختارة
-        specialties: data.specialties,
-
-        phone: data.phone,
-        bio: data.bio,
-        status: 'pending',
-        submissionToken: data.submissionToken
-      })
-      .onConflictDoNothing({
-        target: craftsmen.submissionToken
-      });
+    await db.execute(sql`
+      INSERT INTO craftsman (
+        name,
+        city,
+        specialty,
+        specialties,
+        phone,
+        bio,
+        status,
+        submission_token,
+        password_hash
+      )
+      VALUES (
+        ${data.name},
+        ${data.city},
+        ${data.specialty},
+        ${data.specialties}::text[],
+        ${data.phone},
+        ${data.bio},
+        'pending',
+        ${data.submissionToken},
+        ${passwordHash}
+      )
+      ON CONFLICT (submission_token) DO NOTHING
+    `);
 
     return Response.json(
       {
         ok: true,
         mode: 'real',
-        message: 'طلبك قيد المراجعة'
+        message: 'طلبك تسجل بنجاح، وغادي يبقى قيد المراجعة حتى توافق عليه الإدارة.'
       },
       { status: 201 }
     );
