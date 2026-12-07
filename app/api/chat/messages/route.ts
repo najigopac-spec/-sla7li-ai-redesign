@@ -1,0 +1,165 @@
+import { createHash } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { cookies } from 'next/headers';
+
+import { openDb } from '@/lib/db';
+import { ensureChatTables } from '@/lib/chat-migration';
+
+export const runtime = 'nodejs';
+
+const COOKIE_NAME = 'sla7li_chat_session';
+
+async function getSessionHash() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    return null;
+  }
+
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function sameOrigin(request: Request) {
+  const origin = request.headers.get('origin');
+
+  return Boolean(
+    origin && origin === new URL(request.url).origin
+  );
+}
+
+export async function GET(request: Request) {
+  try {
+    if (!sameOrigin(request)) {
+      return Response.json(
+        { ok: false, error: 'طلب غير مسموح.' },
+        { status: 403 }
+      );
+    }
+
+    const sessionHash = await getSessionHash();
+
+    if (!sessionHash) {
+      return Response.json(
+        { ok: false, error: 'خاصك تفتح رابط المحادثة من جديد.' },
+        { status: 401 }
+      );
+    }
+
+    await ensureChatTables();
+    const db = await openDb();
+
+    const result = await db.execute<{
+      id: string;
+      sender_type: string;
+      message: string;
+      created_at: Date;
+    }>(sql`
+      SELECT
+        m.id,
+        m.sender_type,
+        m.message,
+        m.created_at
+      FROM conversation_message m
+      INNER JOIN chat_access_session s
+        ON s.conversation_id = m.conversation_id
+      INNER JOIN service_conversation c
+        ON c.id = s.conversation_id
+      WHERE s.session_token_hash = ${sessionHash}
+        AND s.revoked_at IS NULL
+        AND s.expires_at > now()
+        AND c.revoked_at IS NULL
+      ORDER BY m.created_at ASC
+      LIMIT 100
+    `);
+
+    return Response.json({
+      ok: true,
+      messages: result.rows
+    });
+  } catch (error) {
+    console.error('Chat messages read failed:', error);
+
+    return Response.json(
+      { ok: false, error: 'تعذر تحميل الرسائل.' },
+      { status: 503 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    if (!sameOrigin(request)) {
+      return Response.json(
+        { ok: false, error: 'طلب غير مسموح.' },
+        { status: 403 }
+      );
+    }
+
+    const sessionHash = await getSessionHash();
+
+    if (!sessionHash) {
+      return Response.json(
+        { ok: false, error: 'خاصك تفتح رابط المحادثة من جديد.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+    const message =
+      body && typeof body.message === 'string'
+        ? body.message.trim()
+        : '';
+
+    if (!message || message.length > 3000) {
+      return Response.json(
+        { ok: false, error: 'الرسالة خاصها تكون بين حرف واحد و3000 حرف.' },
+        { status: 400 }
+      );
+    }
+
+    await ensureChatTables();
+    const db = await openDb();
+
+    const result = await db.execute<{ id: string }>(sql`
+      INSERT INTO conversation_message (
+        conversation_id,
+        sender_type,
+        sender_id,
+        message
+      )
+      SELECT
+        s.conversation_id,
+        'customer',
+        NULL,
+        ${message}
+      FROM chat_access_session s
+      INNER JOIN service_conversation c
+        ON c.id = s.conversation_id
+      WHERE s.session_token_hash = ${sessionHash}
+        AND s.revoked_at IS NULL
+        AND s.expires_at > now()
+        AND c.revoked_at IS NULL
+      RETURNING id
+    `);
+
+    if (!result.rows[0]) {
+      return Response.json(
+        { ok: false, error: 'الجلسة منتهية أو غير صالحة.' },
+        { status: 401 }
+      );
+    }
+
+    return Response.json({
+      ok: true,
+      message: 'تم إرسال الرسالة.'
+    });
+  } catch (error) {
+    console.error('Chat message send failed:', error);
+
+    return Response.json(
+      { ok: false, error: 'تعذر إرسال الرسالة.' },
+      { status: 503 }
+    );
+  }
+}
