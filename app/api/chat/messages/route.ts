@@ -1,3 +1,4 @@
+
 import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
@@ -22,10 +23,7 @@ async function getSessionHash() {
 
 function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
-
-  return Boolean(
-    origin && origin === new URL(request.url).origin
-  );
+  return Boolean(origin && origin === new URL(request.url).origin);
 }
 
 export async function GET(request: Request) {
@@ -49,27 +47,37 @@ export async function GET(request: Request) {
     await ensureChatTables();
     const db = await openDb();
 
-    const result = await db.execute<{
-      id: string;
-      sender_type: string;
-      message: string;
-      created_at: Date;
-    }>(sql`
-      SELECT
-        m.id,
-        m.sender_type,
-        m.message,
-        m.created_at
-      FROM conversation_message m
-      INNER JOIN chat_access_session s
-        ON s.conversation_id = m.conversation_id
+    const session = await db.execute<{ conversation_id: string }>(sql`
+      SELECT s.conversation_id
+      FROM chat_access_session s
       INNER JOIN service_conversation c
         ON c.id = s.conversation_id
       WHERE s.session_token_hash = ${sessionHash}
         AND s.revoked_at IS NULL
         AND s.expires_at > now()
         AND c.revoked_at IS NULL
-      ORDER BY m.created_at ASC
+      LIMIT 1
+    `);
+
+    const conversationId = session.rows[0]?.conversation_id;
+
+    if (!conversationId) {
+      return Response.json(
+        { ok: false, error: 'الجلسة منتهية أو غير صالحة.' },
+        { status: 401 }
+      );
+    }
+
+    const result = await db.execute<{
+      id: string;
+      sender_type: string;
+      message: string;
+      created_at: Date;
+    }>(sql`
+      SELECT id, sender_type, message, created_at
+      FROM conversation_message
+      WHERE conversation_id = ${conversationId}
+      ORDER BY created_at ASC
       LIMIT 100
     `);
 
