@@ -1,4 +1,3 @@
-
 import { sql } from 'drizzle-orm';
 import { openDb } from './db';
 
@@ -39,6 +38,23 @@ export async function ensureChatTables() {
     await db.execute(sql`
       CREATE INDEX IF NOT EXISTS conversation_message_history_idx
       ON conversation_message(conversation_id, created_at)
+    `);
+
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS chat_access_session (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        conversation_id uuid NOT NULL
+          REFERENCES service_conversation(id) ON DELETE CASCADE,
+        session_token_hash text NOT NULL UNIQUE,
+        expires_at timestamptz NOT NULL,
+        revoked_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+
+    await db.execute(sql`
+      CREATE INDEX IF NOT EXISTS chat_access_session_expiry_idx
+      ON chat_access_session(expires_at)
     `);
   })().catch(error => {
     initialization = undefined;
