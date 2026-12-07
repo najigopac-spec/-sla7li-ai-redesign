@@ -52,34 +52,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang={APP_LOCALE}
-      dir={DIR}
-      className={fontClassName}
-    >
+    <html lang={APP_LOCALE} dir={DIR} className={fontClassName}>
       <body>
-        <header className="site-header" data-design-section="site_header">
-          <div className="site-container header-row">
-            <Link
-              href="/"
-              className="brand"
-              data-project-use="use:6184a019-c586-4233-b230-a99539f7b9aa"
-            >
+        <header className="w-full border-b border-green-100 bg-white">
+          <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6">
+            <Link href="/" className="flex min-w-0 shrink-0 items-center">
               <Image
                 data-codeyy-brand-logo="true"
                 unoptimized
-                data-project-use="use:62a69e13-e608-4a29-b253-86fe48215257"
                 src="/logo.png?codeyy_logo_revision=c1672e20916dc26c199d4751"
                 alt={SITE_NAME}
                 width={1536}
                 height={512}
-                className="h-auto w-44 max-h-16 object-contain sm:w-56 md:w-64"
+                className="h-auto w-32 max-h-11 object-contain sm:w-40 sm:max-h-12 md:w-48"
+                priority
               />
             </Link>
 
             <SiteNavigation />
 
-            <Button asChild className="site-button header-action">
+            <Button asChild className="h-9 shrink-0 rounded-lg px-3 text-xs font-bold sm:h-10 sm:px-4 sm:text-sm">
               <Link href="/diagnose">شخّص العطل</Link>
             </Button>
           </div>
