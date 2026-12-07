@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto';
+
 import { cookies } from 'next/headers';
 import { sql } from 'drizzle-orm';
 
 import { openDb } from '@/lib/db';
+import { normalizePhone } from '@/lib/validation/submissions';
 import {
   ensureCraftsmanAuthTables,
   verifyCraftsmanPassword,
@@ -26,15 +27,17 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => null);
 
-    const phone =
+    const rawPhone =
       typeof body?.phone === 'string' ? body.phone.trim() : '';
+
+    const phone = normalizePhone(rawPhone);
 
     const password =
       typeof body?.password === 'string' ? body.password : '';
 
     if (!phone || !password || password.length > 128) {
       return Response.json(
-        { ok: false, error: 'دخل رقم الهاتف وكلمة المرور.' },
+        { ok: false, error: 'دخل رقم هاتف مغربي صحيح وكلمة المرور.' },
         { status: 400 }
       );
     }
@@ -65,14 +68,20 @@ export async function POST(request: Request) {
       ))
     ) {
       return Response.json(
-        { ok: false, error: 'رقم الهاتف أو كلمة المرور غير صحيحة.' },
+        {
+          ok: false,
+          error: 'رقم الهاتف أو كلمة المرور غير صحيحة.'
+        },
         { status: 401 }
       );
     }
 
     if (craftsman.status !== 'approved') {
       return Response.json(
-        { ok: false, error: 'الحساب ما زال في انتظار موافقة الإدارة.' },
+        {
+          ok: false,
+          error: 'الحساب ما زال في انتظار موافقة الإدارة.'
+        },
         { status: 403 }
       );
     }
@@ -98,7 +107,7 @@ export async function POST(request: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      path: '/api/craftsman',
+      path: '/',
       maxAge: 60 * 60 * 24 * 30,
     });
 
@@ -106,6 +115,7 @@ export async function POST(request: Request) {
       ok: true,
       message: 'تم تسجيل الدخول بنجاح.',
     });
+
   } catch (error) {
     console.error('Craftsman login failed:', error);
 
