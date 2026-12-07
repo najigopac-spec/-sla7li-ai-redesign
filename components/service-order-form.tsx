@@ -24,6 +24,7 @@ export function ServiceOrderForm({
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [chatUrl, setChatUrl] = useState('');
   const [token, setToken] = useState(() => crypto.randomUUID());
 
   const fee = Number(amount) * 0.10;
@@ -32,6 +33,7 @@ export function ServiceOrderForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage('');
+    setChatUrl('');
     setLoading(true);
 
     try {
@@ -60,6 +62,11 @@ export function ServiceOrderForm({
       }
 
       setMessage(data.message || 'تم إرسال طلبك بنجاح.');
+
+      if (typeof data.customerChatUrl === 'string') {
+        setChatUrl(data.customerChatUrl);
+      }
+
       setName('');
       setPhone('');
       setDescription('');
@@ -172,6 +179,33 @@ export function ServiceOrderForm({
           </p>
         )}
 
+        {chatUrl && (
+          <div className="surface stack">
+            <h3 className="font-bold">رابط المحادثة السرّي ديالك</h3>
+            <p>
+              احتافظ بهذا الرابط، غادي تحتاجو باش ترجع للمحادثة مع الصنايعي.
+              ما تشاركو مع حتى واحد.
+            </p>
+            <a
+              href={chatUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold underline"
+            >
+              افتح المحادثة
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(chatUrl);
+                setMessage('تم نسخ رابط المحادثة.');
+              }}
+            >
+              نسخ رابط المحادثة
+            </button>
+          </div>
+        )}
+
         <button type="submit" disabled={loading}>
           {loading ? 'جاري الإرسال...' : 'أرسل طلب الخدمة'}
         </button>
@@ -179,4 +213,3 @@ export function ServiceOrderForm({
     </section>
   );
 }
-
