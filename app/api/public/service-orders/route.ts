@@ -1,6 +1,4 @@
-
-
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { guardPublicSubmission } from '@/lib/public-form-guard';
 import { openDb } from '@/lib/db';
@@ -11,6 +9,14 @@ import {
   normalizePhone,
   SAVE_ERROR
 } from '@/lib/validation/submissions';
+
+import {
+  createCustomerChatToken
+} from '@/lib/chat-security';
+
+import {
+  ensureChatTables
+} from '@/lib/chat-migration';
 
 const PUBLIC_SUBMISSION = {
   resource: 'service-orders',
@@ -139,46 +145,80 @@ export async function POST(request: Request) {
 
     const money = (cents: number) => (cents / 100).toFixed(2);
 
-    const [created] = await db
-      .insert(serviceOrders)
-      .values({
-        craftsmanId,
-        customerName,
-        customerPhone,
-        city,
-        serviceDescription,
-        serviceAmount: money(amountCents),
-        platformFeePercent: '10',
-        platformFeeAmount: money(feeCents),
-        craftsmanAmount: money(craftsmanCents),
-        status: 'new',
-        paymentStatus: 'unpaid',
-        submissionToken
-      })
-      .onConflictDoNothing({
-        target: serviceOrders.submissionToken
-      })
-      .returning({ id: serviceOrders.id });
+    // تجهيز جداول المحادثات عند الحاجة
+    await ensureChatTables();
 
-    if (created) {
+    // إنشاء الطلب والمحادثة داخل معاملة واحدة
+    const result = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(serviceOrders)
+        .values({
+          craftsmanId,
+          customerName,
+          customerPhone,
+          city,
+          serviceDescription,
+          serviceAmount: money(amountCents),
+          platformFeePercent: '10',
+          platformFeeAmount: money(feeCents),
+          craftsmanAmount: money(craftsmanCents),
+          status: 'new',
+          paymentStatus: 'unpaid',
+          submissionToken
+        })
+        .onConflictDoNothing({
+          target: serviceOrders.submissionToken
+        })
+        .returning({ id: serviceOrders.id });
+
+      if (!created) {
+        return null;
+      }
+
+      const { token, tokenHash } = createCustomerChatToken();
+
+      await tx.execute(sql`
+        INSERT INTO service_conversation (
+          service_order_id,
+          customer_token_hash
+        )
+        VALUES (
+          ${created.id},
+          ${tokenHash}
+        )
+      `);
+
+      return {
+        orderId: created.id,
+        customerToken: token
+      };
+    });
+
+    if (!result) {
       return Response.json(
         {
           ok: true,
-          orderId: created.id,
-          message: 'تم إرسال طلب الخدمة بنجاح.'
+          message: 'تم استلام الطلب مسبقاً.'
         },
-        { status: 201 }
+        { status: 200 }
       );
     }
+
+    const chatUrl = new URL('/chat', request.url);
+    chatUrl.hash = `token=${result.customerToken}`;
 
     return Response.json(
       {
         ok: true,
-        message: 'تم استلام الطلب مسبقاً.'
+        orderId: result.orderId,
+        customerChatUrl: chatUrl.toString(),
+        message: 'تم إرسال طلب الخدمة بنجاح.'
       },
-      { status: 200 }
+      { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    console.error('Service order creation failed:', error);
+
     return Response.json(
       {
         ok: false,
