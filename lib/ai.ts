@@ -20,7 +20,9 @@ export interface AskAIOptions {
 }
 
 function imageToPart(data: string) {
-  const match = data.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+  const match = data.match(
+    /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]*)$/
+  );
 
   if (match) {
     return {
