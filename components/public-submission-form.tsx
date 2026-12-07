@@ -334,6 +334,28 @@ export function PublicSubmissionForm({
                 )}
 
                 {field(
+                  'password',
+                  'كلمة المرور',
+                  <Input
+                    {...props('password')}
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={128}
+                  />
+                )}
+
+                {field(
+                  'passwordConfirm',
+                  'تأكيد كلمة المرور',
+                  <Input
+                    {...props('passwordConfirm')}
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={128}
+                  />
+                )}
+
+                {field(
                   'bio',
                   'نبذة (اختيارية)',
                   <Textarea
