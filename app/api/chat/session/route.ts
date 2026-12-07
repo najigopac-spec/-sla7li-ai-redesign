@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, isNull, or, gt } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 
 import { openDb } from '@/lib/db';
@@ -39,21 +39,19 @@ export async function POST(request: Request) {
 
     const db = await openDb();
 
-    const [conversation] = await db.execute<{
-      id: string;
-    }>(
-      (await import('drizzle-orm')).sql`
-        SELECT id
-        FROM service_conversation
-        WHERE customer_token_hash = ${tokenHash}
-          AND revoked_at IS NULL
-          AND (
-            customer_token_expires_at IS NULL
-            OR customer_token_expires_at > now()
-          )
-        LIMIT 1
-      `
-    );
+    const result = await db.execute<{ id: string }>(sql`
+      SELECT id
+      FROM service_conversation
+      WHERE customer_token_hash = ${tokenHash}
+        AND revoked_at IS NULL
+        AND (
+          customer_token_expires_at IS NULL
+          OR customer_token_expires_at > now()
+        )
+      LIMIT 1
+    `);
+
+    const conversation = result.rows[0];
 
     if (!conversation) {
       return Response.json(
@@ -72,20 +70,18 @@ export async function POST(request: Request) {
       Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
     );
 
-    await db.execute(
-      (await import('drizzle-orm')).sql`
-        INSERT INTO chat_access_session (
-          conversation_id,
-          session_token_hash,
-          expires_at
-        )
-        VALUES (
-          ${conversation.id},
-          ${sessionHash},
-          ${expiresAt.toISOString()}
-        )
-      `
-    );
+    await db.execute(sql`
+      INSERT INTO chat_access_session (
+        conversation_id,
+        session_token_hash,
+        expires_at
+      )
+      VALUES (
+        ${conversation.id},
+        ${sessionHash},
+        ${expiresAt.toISOString()}
+      )
+    `);
 
     const cookieStore = await cookies();
 
