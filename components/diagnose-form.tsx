@@ -22,7 +22,7 @@ import {
   Paintbrush,
   Lock,
   Satellite,
-  type LucideIcon
+  type LucideIcon,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ import { DiagnosisResult } from './diagnosis-result';
 import {
   devices,
   specialties,
-  DESCRIPTION_MAX
+  DESCRIPTION_MAX,
 } from '@/lib/constants';
 
 import {
@@ -41,7 +41,7 @@ import {
   IMAGE_ERROR,
   type Mode,
   type Diagnosis,
-  type DiagnosisInput
+  type DiagnosisInput,
 } from '@/lib/diagnosis/types';
 
 import { diagnosisFields } from '@/lib/validation/diagnosis';
@@ -56,7 +56,7 @@ const deviceSpecialties = [
   'إصلاح الهواتف',
   'إصلاح الحواسيب',
   'إصلاح الأفران والطباخات',
-  'إصلاح سخانات الماء'
+  'إصلاح سخانات الماء',
 ];
 
 const homeServices = specialties.filter(
@@ -97,7 +97,7 @@ const icons: Record<string, LucideIcon> = {
   'تركيب وصيانة الأجهزة المنزلية': Wrench,
   'التنظيف والصيانة المنزلية': Wrench,
   'خدمات البناء والترميم': Hammer,
-  'خدمات أخرى': Wrench
+  'خدمات أخرى': Wrench,
 };
 
 async function resize(file: File) {
@@ -105,7 +105,7 @@ async function resize(file: File) {
     !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
     file.size > 25_000_000
   ) {
-    throw new Error();
+    throw new Error(IMAGE_ERROR);
   }
 
   const bitmap = await createImageBitmap(file);
@@ -130,7 +130,9 @@ async function resize(file: File) {
 
     const ctx = canvas.getContext('2d');
 
-    if (!ctx) throw new Error();
+    if (!ctx) {
+      throw new Error(IMAGE_ERROR);
+    }
 
     ctx.drawImage(
       bitmap,
@@ -150,7 +152,7 @@ export function DiagnoseForm({
   endpoint,
   initialMode,
   initialMessage,
-  demoNotice
+  demoNotice,
 }: {
   endpoint: string;
   initialMode: Mode;
@@ -169,7 +171,7 @@ export function DiagnoseForm({
 
   const [status, setStatus] = useState({
     mode: initialMode,
-    message: initialMessage
+    message: initialMessage,
   });
 
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -195,7 +197,7 @@ export function DiagnoseForm({
     const ac = new AbortController();
 
     fetch(endpoint, { signal: ac.signal })
-      .then(r => r.ok ? r.json() : null)
+      .then(r => (r.ok ? r.json() : null))
       .then(v => {
         if (v) setStatus(v);
       })
@@ -227,16 +229,20 @@ export function DiagnoseForm({
 
     setBusy(true);
 
-    const input = { device, description, image };
+    const input: DiagnosisInput = {
+      device,
+      description: description.trim(),
+      image,
+    };
 
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify(input),
-        signal: AbortSignal.timeout(40000)
+        signal: AbortSignal.timeout(40000),
       });
 
       const data = await response.json();
@@ -247,18 +253,20 @@ export function DiagnoseForm({
         return;
       }
 
-      if (!data.ok || !data.result) throw new Error();
+      if (!data.ok || !data.result) {
+        throw new Error(ANALYSIS_ERROR);
+      }
 
       setStatus({
         mode: data.mode,
-        message: data.message
+        message: data.message,
       });
 
       setOutput({
         result: data.result,
-        input: { device, description },
+        input,
         mode: data.mode,
-        message: data.message
+        message: data.message,
       });
     } catch {
       setError(ANALYSIS_ERROR);
@@ -312,9 +320,7 @@ export function DiagnoseForm({
         {category && (
           <fieldset className="field" disabled={busy}>
             <legend className="text-card-title" data-design-type="card-title">
-              {category === 'devices'
-                ? 'اختار الجهاز'
-                : 'اختار الخدمة'}
+              {category === 'devices' ? 'اختار الجهاز' : 'اختار الخدمة'}
             </legend>
 
             <div
@@ -412,12 +418,18 @@ export function DiagnoseForm({
               if (!file) return;
 
               setProcessing(true);
+              setImage(undefined);
+              setOutput(undefined);
+              setError('');
               setFields(f => ({ ...f, image: '' }));
 
               try {
                 setImage(await resize(file));
               } catch {
-                setFields(f => ({ ...f, image: IMAGE_ERROR }));
+                setFields(f => ({
+                  ...f,
+                  image: IMAGE_ERROR,
+                }));
               } finally {
                 target.value = '';
                 setProcessing(false);
@@ -451,7 +463,11 @@ export function DiagnoseForm({
                 type="button"
                 className="site-button"
                 disabled={busy || processing}
-                onClick={() => setImage(undefined)}
+                onClick={() => {
+                  setImage(undefined);
+                  setOutput(undefined);
+                  setFields(f => ({ ...f, image: '' }));
+                }}
               >
                 إزالة الصورة
               </Button>
@@ -480,12 +496,8 @@ export function DiagnoseForm({
               />
               كنحلّلو المشكل…
             </>
-          ) : ready ? (
-            'حلّل المشكل'
           ) : (
-            <span aria-label="جارٍ تحميل أداة التحليل">
-              حلّل المشكل
-            </span>
+            'حلّل المشكل'
           )}
         </Button>
 
