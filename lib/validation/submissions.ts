@@ -13,6 +13,8 @@ export const NAME_MAX = 80;
 export const BIO_MAX = 600;
 export const PHONE_MAX = 30;
 export const COMMENT_MAX = 600;
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
 
 export const SAVE_ERROR = 'وقع مشكل، عاود المحاولة.';
 
@@ -42,7 +44,11 @@ export function validateSubmission(
       ? (body[key] as string).trim()
       : '';
 
-  // دعم الاختيارات الجديدة، مع قبول التسجيلات القديمة
+  const readRaw = (key: string) =>
+    typeof body[key] === 'string'
+      ? (body[key] as string)
+      : '';
+
   const rawSpecialties = Array.isArray(body.specialties)
     ? body.specialties
     : [body.specialty];
@@ -65,6 +71,8 @@ export function validateSubmission(
     specialty: selectedSpecialties[0] ?? read('specialty'),
     specialties: selectedSpecialties,
     bio: read('bio'),
+    password: readRaw('password'),
+    passwordConfirm: readRaw('passwordConfirm'),
     comment: read('comment'),
     rating: Number(read('rating')),
     craftsmanId: read('craftsmanId'),
@@ -111,6 +119,17 @@ export function validateSubmission(
 
     if (data.bio.length > BIO_MAX) {
       fields.bio = 'المرجو اختصار النبذة.';
+    }
+
+    if (
+      data.password.length < PASSWORD_MIN ||
+      data.password.length > PASSWORD_MAX
+    ) {
+      fields.password = 'كلمة المرور خاصها تكون بين 8 و128 حرف.';
+    }
+
+    if (data.password !== data.passwordConfirm) {
+      fields.passwordConfirm = 'تأكيد كلمة المرور غير مطابق.';
     }
   }
 
