@@ -1,5 +1,5 @@
 
-// lib/ai.ts — Gemini AI gateway (server-side)
+ // lib/ai.ts — Gemini AI gateway (server-side)
 
 export type CodeyyModel = "codeyy-pro" | "codeyy-fast";
 
@@ -19,44 +19,62 @@ export interface AskAIOptions {
   signal?: AbortSignal;
 }
 
+type GeminiResponse = {
+  candidates?: {
+    content?: {
+      parts?: { text?: string }[];
+    };
+    finishReason?: string;
+  }[];
+  promptFeedback?: {
+    blockReason?: string;
+  };
+  error?: {
+    message?: string;
+    status?: string;
+  };
+};
+
+const GEMINI_API_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models";
+
+const GEMINI_MODELS: Record<CodeyyModel, string> = {
+  "codeyy-pro": "gemini-4-hydrogen",
+  "codeyy-fast": "gemini-3.5-flash-lite",
+};
+
 function imageToPart(data: string) {
   const match = data.match(
     /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]*)$/
   );
 
-  if (match) {
-    return {
-      inlineData: {
-        mimeType: match[1],
-        data: match[2],
-      },
-    };
+  const mimeType = match?.[1] ?? "image/jpeg";
+  const imageData = match?.[2] ?? data;
+
+  if (!imageData.trim()) {
+    throw new Error("الصورة فارغة أو غير صالحة.");
   }
 
   return {
     inlineData: {
-      mimeType: "image/jpeg",
-      data,
+      mimeType,
+      data: imageData,
     },
   };
 }
 
-export async function askAI(
-  opts: AskAIOptions
-): Promise<string> {
-  return (await askAIWithStatus(opts)).text;
-}
-
-export async function askAIWithStatus(
-  opts: AskAIOptions
-): Promise<{ text: string; truncated?: boolean }> {
-  const key = process.env.GEMINI_API_KEY;
-
-  if (!key) {
-    throw new Error("Gemini API غير مهيأ.");
+function normalizeContents(opts: AskAIOptions) {
+  if (!opts.messages.length) {
+    throw new Error("خاصك ترسل رسالة واحدة على الأقل.");
   }
 
-  const contents = opts.messages.map((message) => ({
+  if (opts.messages[opts.messages.length - 1].role !== "user") {
+    throw new Error(
+      "آخر رسالة خاصها تكون من المستخدم باش Gemini يجاوب."
+    );
+  }
+
+  return opts.messages.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",
     parts:
       typeof message.content === "string"
@@ -67,48 +85,102 @@ export async function askAIWithStatus(
               : imageToPart(part.data)
           ),
   }));
+}
 
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-    {
+export async function askAI(
+  opts: AskAIOptions
+): Promise<string> {
+  const result = await askAIWithStatus(opts);
+  return result.text;
+}
+
+export async function askAIWithStatus(
+  opts: AskAIOptions
+): Promise<{ text: string; truncated?: boolean }> {
+  const key = process.env.GEMINI_API_KEY;
+
+  if (!key) {
+    throw new Error("Gemini API غير مهيأ. تحقق من GEMINI_API_KEY.");
+  }
+
+  const model = GEMINI_MODELS[opts.model ?? "codeyy-fast"];
+
+  const maxTokens = opts.maxTokens ?? 2048;
+
+  if (!Number.isInteger(maxTokens) || maxTokens <= 0) {
+    throw new Error("maxTokens خاصو يكون رقماً صحيحاً أكبر من صفر.");
+  }
+
+  const contents = normalizeContents(opts);
+
+  const url = `${GEMINI_API_URL}/${model}:generateContent`;
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": key,
       },
       body: JSON.stringify({
-        systemInstruction: opts.system
-          ? { parts: [{ text: opts.system }] }
-          : undefined,
+        ...(opts.system
+          ? {
+              systemInstruction: {
+                parts: [{ text: opts.system }],
+              },
+            }
+          : {}),
         contents,
         generationConfig: {
-          maxOutputTokens: opts.maxTokens ?? 2048,
+          maxOutputTokens: maxTokens,
         },
       }),
       signal: opts.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
     }
-  );
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
     throw new Error(
-      error?.error?.message || `Gemini API error (${response.status})`
+      "تعذر الاتصال بخدمة Gemini. تحقق من الإنترنت وحاول مجدداً."
     );
   }
 
-  const data = await response.json();
+  const data = (await response.json().catch(() => ({}))) as GeminiResponse;
 
-  const text = (data.candidates?.[0]?.content?.parts ?? [])
-    .map((part: { text?: string }) => part.text ?? "")
-    .join("");
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message ||
+        `Gemini API error (${response.status})`
+    );
+  }
+
+  if (data.promptFeedback?.blockReason) {
+    throw new Error(
+      `Gemini رفض الطلب بسبب قيود السلامة: ${data.promptFeedback.blockReason}`
+    );
+  }
+
+  const candidate = data.candidates?.[0];
+
+  const text = (candidate?.content?.parts ?? [])
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
 
   if (!text) {
-    throw new Error("Gemini returned an empty response.");
+    throw new Error(
+      `Gemini returned an empty response. Finish reason: ${
+        candidate?.finishReason ?? "UNKNOWN"
+      }`
+    );
   }
 
   return {
     text,
-    truncated:
-      data.candidates?.[0]?.finishReason === "MAX_TOKENS",
+    truncated: candidate?.finishReason === "MAX_TOKENS",
   };
 }
