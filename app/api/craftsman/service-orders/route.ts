@@ -88,10 +88,8 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json().catch(() => null);
-
     const orderId =
       typeof body?.orderId === 'string' ? body.orderId : '';
-
     const nextStatus =
       typeof body?.status === 'string' ? body.status : '';
 
