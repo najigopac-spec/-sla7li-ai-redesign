@@ -59,6 +59,7 @@ export async function GET() {
     return Response.json({ ok: true, orders });
   } catch (error) {
     console.error('Craftsman service orders GET failed:', error);
+
     return Response.json(
       { ok: false, error: 'تعذر تحميل الطلبات حالياً.' },
       { status: 503 }
@@ -87,8 +88,10 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json().catch(() => null);
+
     const orderId =
       typeof body?.orderId === 'string' ? body.orderId : '';
+
     const nextStatus =
       typeof body?.status === 'string' ? body.status : '';
 
@@ -108,6 +111,7 @@ export async function PATCH(request: Request) {
       .select({
         id: serviceOrders.id,
         status: serviceOrders.status,
+        paymentStatus: serviceOrders.paymentStatus,
       })
       .from(serviceOrders)
       .where(
@@ -132,6 +136,29 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (
+      nextStatus === 'in_progress' &&
+      order.paymentStatus !== 'paid'
+    ) {
+      return Response.json(
+        {
+          ok: false,
+          error: 'ما يمكنش تبدأ الخدمة حتى يتأكد أداء الدفعة المطلوبة.',
+        },
+        { status: 409 }
+      );
+    }
+
+    const conditions = [
+      eq(serviceOrders.id, orderId),
+      eq(serviceOrders.craftsmanId, craftsman.id),
+      eq(serviceOrders.status, order.status),
+    ];
+
+    if (nextStatus === 'in_progress') {
+      conditions.push(eq(serviceOrders.paymentStatus, 'paid'));
+    }
+
     const [updated] = await db
       .update(serviceOrders)
       .set({
@@ -142,13 +169,7 @@ export async function PATCH(request: Request) {
           | 'cancelled',
         updatedAt: new Date(),
       })
-      .where(
-        and(
-          eq(serviceOrders.id, orderId),
-          eq(serviceOrders.craftsmanId, craftsman.id),
-          eq(serviceOrders.status, order.status)
-        )
-      )
+      .where(and(...conditions))
       .returning({
         id: serviceOrders.id,
         status: serviceOrders.status,
@@ -156,7 +177,10 @@ export async function PATCH(request: Request) {
 
     if (!updated) {
       return Response.json(
-        { ok: false, error: 'تبدلات حالة الطلب. حدّث الصفحة وحاول مجدداً.' },
+        {
+          ok: false,
+          error: 'تبدلات حالة الطلب أو حالة الدفع. حدّث الصفحة وحاول مجدداً.',
+        },
         { status: 409 }
       );
     }
@@ -168,6 +192,7 @@ export async function PATCH(request: Request) {
     });
   } catch (error) {
     console.error('Craftsman service orders PATCH failed:', error);
+
     return Response.json(
       { ok: false, error: 'تعذر تحديث الطلب حالياً.' },
       { status: 503 }
