@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -32,7 +33,7 @@ export default function CraftsmanLoginPage() {
         return;
       }
 
-      router.push('/craftsman/messages');
+      router.push('/craftsman/orders');
       router.refresh();
     } catch {
       setError('وقع خطأ في الاتصال. حاول مرة أخرى.');
