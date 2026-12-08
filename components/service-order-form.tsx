@@ -27,9 +27,6 @@ export function ServiceOrderForm({
   const [chatUrl, setChatUrl] = useState('');
   const [token, setToken] = useState(() => crypto.randomUUID());
 
-  const fee = Number(amount) * 0.10;
-  const craftsmanAmount = Number(amount) - fee;
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage('');
@@ -136,7 +133,7 @@ export function ServiceOrderForm({
         </label>
 
         <label className="field">
-          ثمن الخدمة بالدرهم
+          الثمن التقديري للخدمة بالدرهم
           <input
             required
             type="number"
@@ -149,30 +146,6 @@ export function ServiceOrderForm({
           />
         </label>
 
-        {Number(amount) > 0 && Number.isFinite(Number(amount)) && (
-          <div className="surface stack">
-            <p>ثمن الخدمة: {Number(amount).toFixed(2)} درهم</p>
-            <p>عمولة المنصة 10%: {fee.toFixed(2)} درهم</p>
-            <p>نصيب الصنايعي 90%: {craftsmanAmount.toFixed(2)} درهم</p>
-          </div>
-        )}
-
-        <input
-          type="text"
-          name="website"
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            width: 1,
-            height: 1,
-            overflow: 'hidden',
-            clip: 'rect(0,0,0,0)'
-          }}
-          defaultValue=""
-        />
-
         {message && (
           <p role="status" aria-live="polite">
             {message}
@@ -183,7 +156,7 @@ export function ServiceOrderForm({
           <div className="surface stack">
             <h3 className="font-bold">رابط المحادثة السرّي ديالك</h3>
             <p>
-              احتافظ بهذا الرابط، غادي تحتاجو باش ترجع للمحادثة مع الصنايعي.
+              احتافظ بهذا الرابط باش ترجع للمحادثة مع الصنايعي.
               ما تشاركو مع حتى واحد.
             </p>
             <a
