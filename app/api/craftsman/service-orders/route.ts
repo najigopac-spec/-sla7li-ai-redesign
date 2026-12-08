@@ -111,7 +111,6 @@ export async function PATCH(request: Request) {
       .select({
         id: serviceOrders.id,
         status: serviceOrders.status,
-        paymentStatus: serviceOrders.paymentStatus,
       })
       .from(serviceOrders)
       .where(
@@ -136,29 +135,6 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (
-      nextStatus === 'in_progress' &&
-      order.paymentStatus !== 'paid'
-    ) {
-      return Response.json(
-        {
-          ok: false,
-          error: 'ما يمكنش تبدأ الخدمة حتى يتأكد أداء الدفعة المطلوبة.',
-        },
-        { status: 409 }
-      );
-    }
-
-    const conditions = [
-      eq(serviceOrders.id, orderId),
-      eq(serviceOrders.craftsmanId, craftsman.id),
-      eq(serviceOrders.status, order.status),
-    ];
-
-    if (nextStatus === 'in_progress') {
-      conditions.push(eq(serviceOrders.paymentStatus, 'paid'));
-    }
-
     const [updated] = await db
       .update(serviceOrders)
       .set({
@@ -169,7 +145,13 @@ export async function PATCH(request: Request) {
           | 'cancelled',
         updatedAt: new Date(),
       })
-      .where(and(...conditions))
+      .where(
+        and(
+          eq(serviceOrders.id, orderId),
+          eq(serviceOrders.craftsmanId, craftsman.id),
+          eq(serviceOrders.status, order.status)
+        )
+      )
       .returning({
         id: serviceOrders.id,
         status: serviceOrders.status,
@@ -179,7 +161,7 @@ export async function PATCH(request: Request) {
       return Response.json(
         {
           ok: false,
-          error: 'تبدلات حالة الطلب أو حالة الدفع. حدّث الصفحة وحاول مجدداً.',
+          error: 'تبدلات حالة الطلب. حدّث الصفحة وحاول مجدداً.',
         },
         { status: 409 }
       );
