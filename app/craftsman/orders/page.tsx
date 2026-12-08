@@ -131,6 +131,10 @@ export default function CraftsmanOrdersPage() {
         </div>
 
         <div className="button-row">
+          <Link href="/craftsman/notifications" className="site-button">
+            الإشعارات
+          </Link>
+
           <button
             type="button"
             onClick={() => void loadOrders()}
