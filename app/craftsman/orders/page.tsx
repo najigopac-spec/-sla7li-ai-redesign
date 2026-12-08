@@ -1,245 +1,183 @@
 
-'use client';
+import { and, desc, eq } from 'drizzle-orm';
+import { openDb } from '@/lib/db';
+import { serviceOrders } from '@/lib/schema';
+import { getAuthenticatedCraftsman } from '@/lib/craftsman-session';
+import { isUuid } from '@/lib/validation/submissions';
 
-import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-type Order = {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  city: string;
-  description: string;
-  amount: string;
-  platformFee: string;
-  craftsmanAmount: string;
-  status: string;
-  paymentStatus: string;
-  createdAt: string;
+const allowedTransitions: Record<string, string[]> = {
+  new: ['accepted', 'cancelled'],
+  accepted: ['in_progress', 'cancelled'],
+  in_progress: ['completed'],
+  completed: [],
+  cancelled: [],
 };
 
 const statusLabels: Record<string, string> = {
   new: 'طلب جديد',
   accepted: 'تم قبول الطلب',
-  in_progress: 'قيد الإنجاز',
-  completed: 'مكتمل',
-  cancelled: 'ملغى',
+  in_progress: 'الخدمة قيد الإنجاز',
+  completed: 'اكتملت الخدمة',
+  cancelled: 'تم إلغاء الطلب',
 };
 
-const money = (value: string) =>
-  `${Number(value).toFixed(2)} درهم`;
+export async function GET() {
+  try {
+    const craftsman = await getAuthenticatedCraftsman();
 
-export default function CraftsmanOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('/api/craftsman/service-orders', {
-        cache: 'no-store',
-      });
-      const data = await response.json();
-
-      if (response.status === 401) {
-        setError('خاصك تدخل بحساب صنايعي معتمد.');
-        return;
-      }
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'تعذر تحميل الطلبات.');
-      }
-
-      setOrders(data.orders || []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'وقع مشكل أثناء تحميل الطلبات.'
+    if (!craftsman) {
+      return Response.json(
+        { ok: false, error: 'خاصك تدخل بحساب صنايعي معتمد.' },
+        { status: 401 }
       );
-    } finally {
-      setLoading(false);
     }
-  }, []);
 
-  useEffect(() => {
-    void loadOrders();
-  }, [loadOrders]);
+    const db = await openDb();
 
-  async function updateOrder(orderId: string, status: string) {
-    setBusy(orderId);
-    setError('');
-    setMessage('');
+    const orders = await db
+      .select({
+        id: serviceOrders.id,
+        customerName: serviceOrders.customerName,
+        customerPhone: serviceOrders.customerPhone,
+        city: serviceOrders.city,
+        description: serviceOrders.serviceDescription,
+        amount: serviceOrders.serviceAmount,
+        platformFee: serviceOrders.platformFeeAmount,
+        craftsmanAmount: serviceOrders.craftsmanAmount,
+        status: serviceOrders.status,
+        paymentStatus: serviceOrders.paymentStatus,
+        createdAt: serviceOrders.createdAt,
+      })
+      .from(serviceOrders)
+      .where(eq(serviceOrders.craftsmanId, craftsman.id))
+      .orderBy(desc(serviceOrders.createdAt))
+      .limit(100);
 
-    try {
-      const response = await fetch('/api/craftsman/service-orders', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ orderId, status }),
-      });
+    return Response.json(
+      { ok: true, orders },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  } catch (error) {
+    console.error('Craftsman service orders GET failed:', error);
 
-      const data = await response.json();
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'تعذر تحديث الطلب.');
-      }
-
-      setMessage(data.message || 'تم تحديث الطلب بنجاح.');
-      await loadOrders();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'وقع مشكل أثناء تحديث الطلب.'
-      );
-    } finally {
-      setBusy('');
-    }
+    return Response.json(
+      { ok: false, error: 'تعذر تحميل الطلبات حالياً.' },
+      { status: 503 }
+    );
   }
+}
 
-  return (
-    <main dir="rtl" className="mx-auto min-h-screen max-w-5xl p-4 md:p-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">طلبات الخدمات</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            شوف الطلبات ديالك وتابع مراحل الإصلاح.
-          </p>
-        </div>
+export async function PATCH(request: Request) {
+  try {
+    const origin = request.headers.get('origin');
 
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => void loadOrders()}
-            disabled={loading}
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
-            تحديث الطلبات
-          </button>
+    if (!origin || origin !== new URL(request.url).origin) {
+      return Response.json(
+        { ok: false, error: 'طلب غير مسموح.' },
+        { status: 403 }
+      );
+    }
 
-          <Link
-            href="/craftsman/messages"
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
-            المحادثات
-          </Link>
-        </div>
-      </header>
+    const craftsman = await getAuthenticatedCraftsman();
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-          {error.includes('تدخل') && (
-            <Link href="/craftsman/login" className="mr-2 font-bold underline">
-              تسجيل الدخول
-            </Link>
-          )}
-        </div>
-      )}
+    if (!craftsman) {
+      return Response.json(
+        { ok: false, error: 'خاصك تدخل بحساب صنايعي معتمد.' },
+        { status: 401 }
+      );
+    }
 
-      {message && (
-        <p role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">
-          {message}
-        </p>
-      )}
+    const body = await request.json().catch(() => null);
 
-      {loading ? (
-        <p className="py-12 text-center">كنحمّلو الطلبات...</p>
-      ) : orders.length === 0 ? (
-        <div className="rounded-xl border p-8 text-center text-gray-500">
-          ما عندك حتى طلب خدمة دابا.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => (
-            <article key={order.id} className="rounded-xl border bg-white p-4 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                <h2 className="font-bold">
-                  طلب خدمة من {order.customerName}
-                </h2>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-sm">
-                  {statusLabels[order.status] || order.status}
-                </span>
-              </div>
+    const orderId =
+      typeof body?.orderId === 'string' ? body.orderId : '';
 
-              <div className="grid gap-3 py-4 text-sm sm:grid-cols-2">
-                <p>
-                  <strong>الهاتف:</strong>{' '}
-                  <a href={`tel:${order.customerPhone}`} dir="ltr" className="underline">
-                    {order.customerPhone}
-                  </a>
-                </p>
-                <p><strong>المدينة:</strong> {order.city}</p>
-                <p><strong>ثمن الخدمة:</strong> {money(order.amount)}</p>
-                <p><strong>عمولة المنصة:</strong> {money(order.platformFee)}</p>
-                <p><strong>نصيبك:</strong> {money(order.craftsmanAmount)}</p>
-                <p><strong>حالة الدفع:</strong> {order.paymentStatus === 'paid' ? 'مؤدى' : order.paymentStatus === 'refunded' ? 'مسترجع' : 'غير مؤدى'}</p>
-                <p className="sm:col-span-2">
-                  <strong>وصف الخدمة:</strong>
-                  <span className="mt-1 block whitespace-pre-wrap">{order.description}</span>
-                </p>
-                <p className="text-gray-500 sm:col-span-2">
-                  تاريخ الطلب: {new Date(order.createdAt).toLocaleString('ar-MA')}
-                </p>
-              </div>
+    const nextStatus =
+      typeof body?.status === 'string' ? body.status : '';
 
-              <div className="flex flex-wrap gap-2 border-t pt-3">
-                {order.status === 'new' && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={busy === order.id}
-                      onClick={() => void updateOrder(order.id, 'accepted')}
-                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-                    >
-                      قبول الطلب
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy === order.id}
-                      onClick={() => void updateOrder(order.id, 'cancelled')}
-                      className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50"
-                    >
-                      رفض الطلب
-                    </button>
-                  </>
-                )}
+    if (
+      !isUuid(orderId) ||
+      !['accepted', 'in_progress', 'completed', 'cancelled'].includes(nextStatus)
+    ) {
+      return Response.json(
+        { ok: false, error: 'البيانات المرسلة غير صالحة.' },
+        { status: 400 }
+      );
+    }
 
-                {order.status === 'accepted' && (
-                  <button
-                    type="button"
-                    disabled={busy === order.id}
-                    onClick={() => void updateOrder(order.id, 'in_progress')}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    بداية الخدمة
-                  </button>
-                )}
+    const db = await openDb();
 
-                {order.status === 'in_progress' && (
-                  <button
-                    type="button"
-                    disabled={busy === order.id}
-                    onClick={() => void updateOrder(order.id, 'completed')}
-                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    تأكيد إتمام الخدمة
-                  </button>
-                )}
+    const [order] = await db
+      .select({
+        id: serviceOrders.id,
+        status: serviceOrders.status,
+      })
+      .from(serviceOrders)
+      .where(
+        and(
+          eq(serviceOrders.id, orderId),
+          eq(serviceOrders.craftsmanId, craftsman.id)
+        )
+      )
+      .limit(1);
 
-                {busy === order.id && (
-                  <span className="self-center text-sm text-gray-500">
-                    جاري التحديث...
-                  </span>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </main>
-  );
+    if (!order) {
+      return Response.json(
+        { ok: false, error: 'الطلب غير موجود أو لا يخص حسابك.' },
+        { status: 404 }
+      );
+    }
+
+    if (!allowedTransitions[order.status]?.includes(nextStatus)) {
+      return Response.json(
+        { ok: false, error: 'ما يمكنش تغيير حالة الطلب بهاد الطريقة.' },
+        { status: 409 }
+      );
+    }
+
+    const [updated] = await db
+      .update(serviceOrders)
+      .set({
+        status: nextStatus as
+          | 'accepted'
+          | 'in_progress'
+          | 'completed'
+          | 'cancelled',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(serviceOrders.id, orderId),
+          eq(serviceOrders.craftsmanId, craftsman.id),
+          eq(serviceOrders.status, order.status)
+        )
+      )
+      .returning({
+        id: serviceOrders.id,
+        status: serviceOrders.status,
+      });
+
+    if (!updated) {
+      return Response.json(
+        { ok: false, error: 'تبدلات حالة الطلب. حدّث الصفحة وحاول مجدداً.' },
+        { status: 409 }
+      );
+    }
+
+    return Response.json({
+      ok: true,
+      order: updated,
+      message: statusLabels[updated.status] || 'تم تحديث الطلب.',
+    });
+  } catch (error) {
+    console.error('Craftsman service orders PATCH failed:', error);
+
+    return Response.json(
+      { ok: false, error: 'تعذر تحديث الطلب حالياً.' },
+      { status: 503 }
+    );
+  }
 }
