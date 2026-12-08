@@ -37,7 +37,6 @@ export async function updateServiceOrderStatus(
       .select({
         id: serviceOrders.id,
         status: serviceOrders.status,
-        paymentStatus: serviceOrders.paymentStatus,
       })
       .from(serviceOrders)
       .where(eq(serviceOrders.id, orderId))
@@ -54,25 +53,6 @@ export async function updateServiceOrderStatus(
       };
     }
 
-    if (
-      nextStatus === 'in_progress' &&
-      order.paymentStatus !== 'paid'
-    ) {
-      return {
-        ok: false,
-        error: 'لا يمكن بدء الخدمة قبل تأكيد الدفع.',
-      };
-    }
-
-    const conditions = [
-      eq(serviceOrders.id, orderId),
-      eq(serviceOrders.status, order.status),
-    ];
-
-    if (nextStatus === 'in_progress') {
-      conditions.push(eq(serviceOrders.paymentStatus, 'paid'));
-    }
-
     const [updated] = await db
       .update(serviceOrders)
       .set({
@@ -83,13 +63,18 @@ export async function updateServiceOrderStatus(
           | 'cancelled',
         updatedAt: new Date(),
       })
-      .where(and(...conditions))
+      .where(
+        and(
+          eq(serviceOrders.id, orderId),
+          eq(serviceOrders.status, order.status)
+        )
+      )
       .returning({ id: serviceOrders.id });
 
     if (!updated) {
       return {
         ok: false,
-        error: 'تغير الطلب أو حالة الدفع. حدّث الصفحة وحاول مجدداً.',
+        error: 'تغير الطلب. حدّث الصفحة وحاول مجدداً.',
       };
     }
 
