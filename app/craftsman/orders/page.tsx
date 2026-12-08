@@ -11,10 +11,8 @@ type Order = {
   city: string;
   description: string;
   amount: string | number;
-  platformFee: string | number;
   craftsmanAmount: string | number;
   status: string;
-  paymentStatus: string;
   createdAt: string;
 };
 
@@ -24,12 +22,6 @@ const statusLabels: Record<string, string> = {
   in_progress: 'قيد الإنجاز',
   completed: 'مكتمل',
   cancelled: 'ملغى',
-};
-
-const paymentLabels: Record<string, string> = {
-  unpaid: 'غير مؤدى',
-  paid: 'مؤدى',
-  refunded: 'مسترجع',
 };
 
 const actions: Record<string, { status: string; label: string }[]> = {
@@ -42,12 +34,15 @@ const actions: Record<string, { status: string; label: string }[]> = {
     { status: 'cancelled', label: 'إلغاء الطلب' },
   ],
   in_progress: [
-    { status: 'completed', label: 'تأكيد الإتمام' },
+    { status: 'completed', label: 'تأكيد إتمام الخدمة' },
   ],
 };
 
 function money(value: string | number) {
-  return `${Number(value).toFixed(2)} درهم`;
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `${amount.toFixed(2)} درهم`
+    : 'غير محدد';
 }
 
 export default function CraftsmanOrdersPage() {
@@ -177,6 +172,7 @@ export default function CraftsmanOrdersPage() {
                 <h2 className="font-bold">
                   {order.customerName}
                 </h2>
+
                 <span className="text-small">
                   {statusLabels[order.status] || order.status}
                 </span>
@@ -198,28 +194,13 @@ export default function CraftsmanOrdersPage() {
               </p>
 
               <p>
-                <strong>ثمن الخدمة:</strong> {money(order.amount)}
-              </p>
-
-              <p>
-                <strong>نصيبك:</strong> {money(order.craftsmanAmount)}
-              </p>
-
-              <p>
-                <strong>حالة الدفع:</strong>{' '}
-                {paymentLabels[order.paymentStatus] || order.paymentStatus}
+                <strong>الثمن المتفق عليه:</strong>{' '}
+                {money(order.amount)}
               </p>
 
               <p className="text-small">
                 {new Date(order.createdAt).toLocaleString('ar-MA')}
               </p>
-
-              {order.status === 'accepted' &&
-                order.paymentStatus !== 'paid' && (
-                  <p className="text-small" role="status">
-                    بداية الخدمة متاحة بعد تأكيد أداء الدفعة المطلوبة.
-                  </p>
-                )}
 
               <div className="button-row">
                 {(actions[order.status] || []).map((action) => (
