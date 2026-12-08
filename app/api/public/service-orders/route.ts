@@ -1,3 +1,4 @@
+
 import { and, eq, sql } from 'drizzle-orm';
 
 import { guardPublicSubmission } from '@/lib/public-form-guard';
@@ -10,13 +11,9 @@ import {
   SAVE_ERROR
 } from '@/lib/validation/submissions';
 
-import {
-  createCustomerChatToken
-} from '@/lib/chat-security';
-
-import {
-  ensureChatTables
-} from '@/lib/chat-migration';
+import { createCustomerChatToken } from '@/lib/chat-security';
+import { ensureChatTables } from '@/lib/chat-migration';
+import { ensureCraftsmanNotificationTable } from '@/lib/notifications';
 
 const PUBLIC_SUBMISSION = {
   resource: 'service-orders',
@@ -142,13 +139,11 @@ export async function POST(request: Request) {
 
     const feeCents = Math.round(amountCents * 0.10);
     const craftsmanCents = amountCents - feeCents;
-
     const money = (cents: number) => (cents / 100).toFixed(2);
 
-    // تجهيز جداول المحادثات عند الحاجة
     await ensureChatTables();
+    await ensureCraftsmanNotificationTable();
 
-    // إنشاء الطلب والمحادثة داخل معاملة واحدة
     const result = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(serviceOrders)
@@ -171,9 +166,7 @@ export async function POST(request: Request) {
         })
         .returning({ id: serviceOrders.id });
 
-      if (!created) {
-        return null;
-      }
+      if (!created) return null;
 
       const { token, tokenHash } = createCustomerChatToken();
 
@@ -186,6 +179,24 @@ export async function POST(request: Request) {
           ${created.id},
           ${tokenHash}
         )
+      `);
+
+      await tx.execute(sql`
+        INSERT INTO craftsman_notification (
+          craftsman_id,
+          service_order_id,
+          event_key,
+          title,
+          message
+        )
+        VALUES (
+          ${craftsmanId},
+          ${created.id},
+          ${`new-service-order:${created.id}`},
+          'طلب خدمة جديد',
+          'توصلتي بطلب خدمة جديد. دخل لحسابك باش تشوف التفاصيل.'
+        )
+        ON CONFLICT (event_key) DO NOTHING
       `);
 
       return {
