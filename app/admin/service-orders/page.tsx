@@ -15,16 +15,6 @@ const statusLabels: Record<string, string> = {
   cancelled: 'ملغى',
 };
 
-const paymentLabels: Record<string, string> = {
-  unpaid: 'غير مؤدى',
-  paid: 'مؤدى',
-  refunded: 'مسترجع',
-};
-
-function money(value: string | number) {
-  return `${Number(value).toFixed(2)} درهم`;
-}
-
 export default async function ServiceOrdersAdminPage() {
   await requireStaff('/admin');
 
@@ -73,10 +63,6 @@ export default async function ServiceOrdersAdminPage() {
                   <th>الهاتف</th>
                   <th>المدينة</th>
                   <th>وصف الخدمة</th>
-                  <th>الثمن</th>
-                  <th>العمولة</th>
-                  <th>نصيب الحرفي</th>
-                  <th>الدفع</th>
                   <th>الحالة</th>
                   <th>التاريخ</th>
                   <th>الإجراء</th>
@@ -100,15 +86,6 @@ export default async function ServiceOrdersAdminPage() {
                       <span dir="auto">
                         {order.serviceDescription}
                       </span>
-                    </td>
-
-                    <td>{money(order.serviceAmount)}</td>
-                    <td>{money(order.platformFeeAmount)}</td>
-                    <td>{money(order.craftsmanAmount)}</td>
-
-                    <td>
-                      {paymentLabels[order.paymentStatus] ||
-                        order.paymentStatus}
                     </td>
 
                     <td>
