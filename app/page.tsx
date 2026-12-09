@@ -40,7 +40,7 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="home-hero-image relative aspect-video w-full overflow-hidden rounded-2xl sm:rounded-[2rem]">
             <Image
-              src="/sla7li-personal-hero.png"
+              src="/a_polished_high_contrast_promotional_banner_in_a.png"
               fill
               priority
               sizes="(min-width: 1280px) 1200px, 100vw"
