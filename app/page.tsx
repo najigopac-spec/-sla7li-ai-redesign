@@ -40,12 +40,12 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="home-hero-image relative aspect-video w-full overflow-hidden rounded-2xl sm:rounded-[2rem]">
             <Image
-              src="/a_polished_high_contrast_promotional_banner_in_a.png"
+              src="/sla7li-personal-hero.png"
               fill
               priority
               sizes="(min-width: 1280px) 1200px, 100vw"
               className="object-cover"
-              alt="Sla7li AI - صلّح لي، منصتك المغربية للإصلاح"
+              alt="صورة صاحب منصة Sla7li AI ضمن غلاف المنصة المغربية للإصلاح"
             />
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-3 sm:mt-6">
