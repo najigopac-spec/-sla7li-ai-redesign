@@ -55,6 +55,7 @@ export function PublicSubmissionForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ message: string; id?: number }>();
+  const [serviceSearch, setServiceSearch] = useState('');
 
   useEffect(() => setReady(true), []);
 
@@ -171,6 +172,10 @@ export function PublicSubmissionForm({
       </select>,
       useId
     );
+
+  const filteredSpecialties = specialties.filter(item =>
+    item.toLocaleLowerCase('ar').includes(serviceSearch.trim().toLocaleLowerCase('ar'))
+  );
 
   return (
     <div className="stack" data-project-use={flowUse}>
@@ -297,24 +302,51 @@ export function PublicSubmissionForm({
                   <legend>اختار التخصصات ديالك</legend>
 
                   <p className="subtle text-small">
-                    تقدر تختار أكثر من تخصص.
+                    قلب على الخدمة واختار تخصص واحد أو أكثر.
                   </p>
 
-                  <div className="stack">
-                    {specialties.map(item => (
-                      <label
-                        key={item}
-                        className="flex items-center gap-unit"
-                      >
-                        <input
-                          type="checkbox"
-                          name="specialties"
-                          value={item}
-                          className="accent-current"
-                        />
-                        <span>{item}</span>
-                      </label>
-                    ))}
+                  <Input
+                    type="search"
+                    value={serviceSearch}
+                    onChange={event => setServiceSearch(event.target.value)}
+                    placeholder="ابحث عن الخدمة..."
+                    aria-label="البحث عن التخصصات"
+                  />
+
+                  <p className="subtle text-small">
+                    عدد التخصصات المتاحة: {specialties.length}
+                  </p>
+
+                  <div
+                    className="stack"
+                    style={{
+                      maxHeight: '320px',
+                      overflowY: 'auto',
+                      padding: '8px',
+                      border: '1px solid var(--border)',
+                      borderRadius: '10px'
+                    }}
+                  >
+                    {filteredSpecialties.length > 0 ? (
+                      filteredSpecialties.map(item => (
+                        <label
+                          key={item}
+                          className="flex items-center gap-unit"
+                        >
+                          <input
+                            type="checkbox"
+                            name="specialties"
+                            value={item}
+                            className="accent-current"
+                          />
+                          <span>{item}</span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="subtle text-small">
+                        ما لقيناش هاد الخدمة. جرّب كلمة أخرى.
+                      </p>
+                    )}
                   </div>
 
                   {issue('specialties')}
