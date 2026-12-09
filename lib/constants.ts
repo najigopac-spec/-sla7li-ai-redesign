@@ -1,4 +1,6 @@
 
+import { expandedServices } from '@/lib/service-catalog';
+
 export const devices = [
   'ثلاجة',
   'مجمد',
@@ -42,6 +44,7 @@ export const specialties = [
   'التنظيف والصيانة المنزلية',
   'خدمات البناء والترميم',
   'خدمات أخرى',
+  ...expandedServices,
 ] as const;
 
 export const repairStatus = {
