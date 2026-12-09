@@ -16,12 +16,25 @@ export const devices = [
 ] as const;
 
 export const cities = [
-  'الدار البيضاء','الرباط','مراكش','فاس','طنجة',
-  'أكادير','مكناس','وجدة','القنيطرة','تطوان',
-  'آسفي','الجديدة','بني ملال','الناظور','مدينة أخرى'
+  'الدار البيضاء',
+  'الرباط',
+  'مراكش',
+  'فاس',
+  'طنجة',
+  'أكادير',
+  'مكناس',
+  'وجدة',
+  'القنيطرة',
+  'تطوان',
+  'آسفي',
+  'الجديدة',
+  'بني ملال',
+  'الناظور',
+  'مدينة أخرى',
 ] as const;
 
-export const specialties = [
+// خدمات التشخيص الأساسية
+export const repairSpecialties = [
   'الكهرباء والإنارة',
   'السباكة وإصلاح تسربات المياه',
   'إصلاح الثلاجات والمجمدات',
@@ -44,39 +57,47 @@ export const specialties = [
   'التنظيف والصيانة المنزلية',
   'خدمات البناء والترميم',
   'خدمات أخرى',
-  ...expandedServices,
 ] as const;
 
+// جميع خدمات الصنايعية مع حذف التكرار
+export const specialties = [
+  ...repairSpecialties,
+  ...expandedServices,
+].filter(
+  (item, index, all) => all.indexOf(item) === index
+);
+
 export const repairStatus = {
-  new:'جديد',
-  in_progress:'قيد المعالجة',
-  closed:'مغلق'
+  new: 'جديد',
+  in_progress: 'قيد المعالجة',
+  closed: 'مغلق',
 } as const;
 
 export const craftsmanStatus = {
-  pending:'قيد المراجعة',
-  approved:'معتمد',
-  rejected:'مرفوض'
+  pending: 'قيد المراجعة',
+  approved: 'معتمد',
+  rejected: 'مرفوض',
 } as const;
 
 export const reviewStatus = {
-  pending:'بانتظار المراجعة',
-  published:'منشور',
-  hidden:'مخفي'
+  pending: 'بانتظار المراجعة',
+  published: 'منشور',
+  hidden: 'مخفي',
 } as const;
 
 export const uncertaintyLabels = {
-  low:'منخفضة',
-  medium:'متوسطة',
-  high:'مرتفعة'
+  low: 'منخفضة',
+  medium: 'متوسطة',
+  high: 'مرتفعة',
 } as const;
 
-export const ratingValues = [1,2,3,4,5] as const;
+export const ratingValues = [1, 2, 3, 4, 5] as const;
 
 export const isOption = (
-  options:readonly string[],
-  value:unknown
-): value is string => typeof value==='string' && options.includes(value);
+  options: readonly string[],
+  value: unknown
+): value is string =>
+  typeof value === 'string' && options.includes(value);
 
 export const DESCRIPTION_MAX = 800;
 
