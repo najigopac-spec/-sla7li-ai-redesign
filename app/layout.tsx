@@ -1,4 +1,3 @@
-
 import CodeyyMadeWithBadge from "./codeyy-made-with";
 import { PROJECT_FORMAT_SETTINGS } from "@/lib/project-format-settings";
 import type { Metadata, Viewport } from "next";
@@ -53,26 +52,39 @@ export default function RootLayout({
 }) {
   return (
     <html lang={APP_LOCALE} dir={DIR} className={fontClassName}>
-      <body>
+      <body className="min-w-0 overflow-x-hidden">
+        <div className="hidden w-full bg-[#062b68] text-white md:block">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-5 py-2 text-sm font-bold">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <a href="tel:+212632327113" dir="ltr" className="hover:text-orange-200">☎ 06 32 32 71 13</a>
+              <a href="mailto:contact@sla7li.ma" className="hover:text-orange-200">✉ contact@sla7li.ma</a>
+              <span>دعم ومساعدة للزبناء</span>
+            </div>
+            <span>🇲🇦 منصة مغربية للإصلاح وتشخيص الأعطال</span>
+          </div>
+        </div>
+
         <header className="site-header w-full border-b border-blue-100 bg-white">
-          <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6">
-            <Link href="/" className="flex min-w-0 shrink-0 items-center">
+          <div className="mx-auto flex min-h-[76px] w-full max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-5 md:gap-5">
+            <Link href="/" aria-label="Sla7li AI - الصفحة الرئيسية" className="flex min-w-0 shrink-0 items-center">
               <Image
                 data-codeyy-brand-logo="true"
                 unoptimized
                 src="/logo.png?codeyy_logo_revision=c1672e20916dc26c199d4751"
                 alt={SITE_NAME}
-                width={1536}
-                height={512}
-                className="h-auto w-32 max-h-11 object-contain sm:w-40 sm:max-h-12 md:w-48"
+                width={512}
+                height={171}
+                className="h-auto w-[118px] max-h-11 object-contain sm:w-36 md:w-44"
                 priority
               />
             </Link>
 
-            <SiteNavigation />
+            <div className="hidden min-w-0 flex-1 md:block">
+              <SiteNavigation />
+            </div>
 
-            <Button asChild className="h-9 shrink-0 rounded-lg px-3 text-xs font-bold sm:h-10 sm:px-4 sm:text-sm">
-              <Link href="/diagnose">شخّص العطل</Link>
+            <Button asChild className="h-10 shrink-0 rounded-xl bg-[#f47721] px-3 text-xs font-black text-white hover:bg-[#df6412] sm:px-4 sm:text-sm">
+              <Link href="/diagnose">🤖 شخّص العطل</Link>
             </Button>
           </div>
         </header>
