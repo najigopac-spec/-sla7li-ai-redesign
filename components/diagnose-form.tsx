@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -32,7 +31,7 @@ import { DiagnosisResult } from './diagnosis-result';
 
 import {
   devices,
-  specialties,
+  repairSpecialties,
   DESCRIPTION_MAX,
 } from '@/lib/constants';
 
@@ -59,7 +58,7 @@ const deviceSpecialties = [
   'إصلاح سخانات الماء',
 ];
 
-const homeServices = specialties.filter(
+const homeServices = repairSpecialties.filter(
   name => !deviceSpecialties.includes(name)
 );
 
