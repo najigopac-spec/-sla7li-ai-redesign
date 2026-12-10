@@ -1,19 +1,29 @@
 
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
+
 import {
   cities,
   devices,
   specialties,
   DESCRIPTION_MAX,
-  ratingValues
+  ratingValues,
 } from '@/lib/constants';
+
 import { formatNumber } from '@/lib/format';
+
 import {
   validateSubmission,
   type SubmissionKind,
@@ -21,8 +31,9 @@ import {
   BIO_MAX,
   PHONE_MAX,
   COMMENT_MAX,
-  SAVE_ERROR
+  SAVE_ERROR,
 } from '@/lib/validation/submissions';
+
 import { readRepairReceipt } from '@/actions/repair-requests';
 
 export function PublicSubmissionForm({
@@ -35,7 +46,7 @@ export function PublicSubmissionForm({
   cityUse,
   optionUse,
   buttonLabel,
-  children
+  children,
 }: {
   kind: SubmissionKind;
   endpoint: string;
@@ -50,12 +61,18 @@ export function PublicSubmissionForm({
 }) {
   const token = useRef('');
   const submitting = useRef(false);
+
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ message: string; id?: number }>();
+  const [result, setResult] = useState<{
+    message: string;
+    id?: number;
+  }>();
+
   const [serviceSearch, setServiceSearch] = useState('');
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
 
   useEffect(() => setReady(true), []);
 
@@ -72,7 +89,7 @@ export function PublicSubmissionForm({
       ...Object.fromEntries(formData),
       specialties: formData.getAll('specialties').map(String),
       submissionToken: token.current,
-      craftsmanId
+      craftsmanId,
     };
 
     const valid = validateSubmission(kind, body);
@@ -88,9 +105,11 @@ export function PublicSubmissionForm({
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(15000),
       });
 
       const data = await res.json();
@@ -109,7 +128,11 @@ export function PublicSubmissionForm({
 
       if (!res.ok || !data.ok || data.mode !== 'real') {
         setFields(data.fields ?? {});
-        setError(data.fields && !data.fields.form ? '' : data.error ?? SAVE_ERROR);
+        setError(
+          data.fields && !data.fields.form
+            ? ''
+            : data.error ?? SAVE_ERROR
+        );
         return;
       }
 
@@ -120,6 +143,19 @@ export function PublicSubmissionForm({
       submitting.current = false;
       setPending(false);
     }
+  }
+
+  function toggleService(service: string) {
+    setSelectedServices(current =>
+      current.includes(service)
+        ? current.filter(item => item !== service)
+        : [...current, service]
+    );
+
+    setFields(current => ({
+      ...current,
+      specialties: '',
+    }));
   }
 
   const issue = (name: string) =>
@@ -137,9 +173,11 @@ export function PublicSubmissionForm({
     id: `${kind}-${name}`,
     name,
     'aria-invalid': !!fields[name],
-    'aria-describedby': fields[name] ? `${kind}-${name}-error` : undefined,
+    'aria-describedby': fields[name]
+      ? `${kind}-${name}-error`
+      : undefined,
     className: 'field-control',
-    defaultValue: defaults[name] ?? ''
+    defaultValue: defaults[name] ?? '',
   });
 
   const field = (
@@ -167,14 +205,18 @@ export function PublicSubmissionForm({
       <select {...props(name)}>
         <option value="">{`اختيار ${label}`}</option>
         {options.map(item => (
-          <option key={item}>{item}</option>
+          <option key={item} value={item}>
+            {item}
+          </option>
         ))}
       </select>,
       useId
     );
 
   const filteredSpecialties = specialties.filter(item =>
-    item.toLocaleLowerCase('ar').includes(serviceSearch.trim().toLocaleLowerCase('ar'))
+    item
+      .toLocaleLowerCase('ar')
+      .includes(serviceSearch.trim().toLocaleLowerCase('ar'))
   );
 
   return (
@@ -221,7 +263,9 @@ export function PublicSubmissionForm({
             {kind === 'review' && (
               <fieldset
                 className="field"
-                aria-describedby={fields.rating ? `${kind}-rating-error` : undefined}
+                aria-describedby={
+                  fields.rating ? `${kind}-rating-error` : undefined
+                }
               >
                 <legend>عدد النجوم</legend>
 
@@ -271,7 +315,8 @@ export function PublicSubmissionForm({
                 />
               )}
 
-            {kind !== 'review' && select('city', 'المدينة', cities, cityUse)}
+            {kind !== 'review' &&
+              select('city', 'المدينة', cities, cityUse)}
 
             {kind === 'repair' && (
               <>
@@ -308,14 +353,47 @@ export function PublicSubmissionForm({
                   <Input
                     type="search"
                     value={serviceSearch}
-                    onChange={event => setServiceSearch(event.target.value)}
+                    onChange={event =>
+                      setServiceSearch(event.target.value)
+                    }
                     placeholder="ابحث عن الخدمة..."
                     aria-label="البحث عن التخصصات"
                   />
 
                   <p className="subtle text-small">
-                    عدد التخصصات المتاحة: {specialties.length}
+                    الخدمات المتاحة: {specialties.length}
                   </p>
+
+                  <p className="text-small">
+                    التخصصات المختارة: {selectedServices.length}
+                  </p>
+
+                  {selectedServices.length > 0 && (
+                    <div className="stack">
+                      <p className="text-small">اختياراتك:</p>
+
+                      <div className="flex flex-wrap gap-unit">
+                        {selectedServices.map(item => (
+                          <div
+                            key={item}
+                            className="surface flex items-center gap-unit"
+                            style={{ padding: '6px 10px' }}
+                          >
+                            <span>{item}</span>
+
+                            <button
+                              type="button"
+                              aria-label={`حذف ${item}`}
+                              disabled={pending}
+                              onClick={() => toggleService(item)}
+                            >
+                              <X size={16} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div
                     className="stack"
@@ -324,7 +402,7 @@ export function PublicSubmissionForm({
                       overflowY: 'auto',
                       padding: '8px',
                       border: '1px solid var(--border)',
-                      borderRadius: '10px'
+                      borderRadius: '10px',
                     }}
                   >
                     {filteredSpecialties.length > 0 ? (
@@ -337,6 +415,8 @@ export function PublicSubmissionForm({
                             type="checkbox"
                             name="specialties"
                             value={item}
+                            checked={selectedServices.includes(item)}
+                            onChange={() => toggleService(item)}
                             className="accent-current"
                           />
                           <span>{item}</span>
