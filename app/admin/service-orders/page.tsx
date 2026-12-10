@@ -64,6 +64,7 @@ export default async function ServiceOrdersAdminPage() {
                   <th>المدينة</th>
                   <th>وصف الخدمة</th>
                   <th>الحالة</th>
+                  <th>العربون</th>
                   <th>التاريخ</th>
                   <th>الإجراء</th>
                 </tr>
@@ -91,6 +92,10 @@ export default async function ServiceOrdersAdminPage() {
                     <td>
                       {statusLabels[order.status] || order.status}
                     </td>
+                    <td>
+                      {Number(order.depositAmount || 0).toFixed(2)} درهم · {({not_submitted:'لم يرسل',under_review:'قيد المراجعة',verified:'مؤكد',rejected:'مرفوض'} as Record<string,string>)[order.depositStatus] || order.depositStatus}
+                      {order.depositMethod ? ` · ${order.depositMethod === 'rib' ? 'RIB' : 'Cash Plus'}` : ''}
+                    </td>
 
                     <td>
                       {new Date(order.createdAt).toLocaleString('ar-MA')}
@@ -100,6 +105,7 @@ export default async function ServiceOrdersAdminPage() {
                       <AdminServiceOrderControls
                         id={order.id}
                         status={order.status}
+                        depositStatus={order.depositStatus}
                       />
                     </td>
                   </tr>

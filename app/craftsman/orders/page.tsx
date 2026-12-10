@@ -12,6 +12,9 @@ type Order = {
   description: string;
   amount: string | number;
   craftsmanAmount: string | number;
+  depositAmount: string | number;
+  depositStatus: string;
+  depositMethod: string | null;
   status: string;
   createdAt: string;
 };
@@ -201,6 +204,7 @@ export default function CraftsmanOrdersPage() {
                 <strong>الثمن المتفق عليه:</strong>{' '}
                 {money(order.amount)}
               </p>
+              <p><strong>العربون:</strong> {money(order.depositAmount)} · {({not_submitted:'لم يرسل الوصل',under_review:'الوصل قيد المراجعة',verified:'تم التأكيد',rejected:'الوصل مرفوض'} as Record<string,string>)[order.depositStatus] || order.depositStatus}</p>
 
               <p className="text-small">
                 {new Date(order.createdAt).toLocaleString('ar-MA')}

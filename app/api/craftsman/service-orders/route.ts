@@ -49,6 +49,9 @@ export async function GET() {
         craftsmanAmount: serviceOrders.craftsmanAmount,
         status: serviceOrders.status,
         paymentStatus: serviceOrders.paymentStatus,
+        depositAmount: serviceOrders.depositAmount,
+        depositStatus: serviceOrders.depositStatus,
+        depositMethod: serviceOrders.depositMethod,
         createdAt: serviceOrders.createdAt,
       })
       .from(serviceOrders)

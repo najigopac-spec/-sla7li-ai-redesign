@@ -95,3 +95,30 @@ export async function updateServiceOrderStatus(
     };
   }
 }
+
+export async function updateServiceOrderDeposit(
+  orderId: string,
+  nextStatus: 'verified' | 'rejected'
+) {
+  await requireStaff('/admin/service-orders');
+  if (!isUuid(orderId) || !['verified', 'rejected'].includes(nextStatus)) {
+    return { ok: false, error: 'البيانات غير صالحة.' };
+  }
+  try {
+    const db = await openDb();
+    const [updated] = await db.update(serviceOrders).set({
+      depositStatus: nextStatus,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(serviceOrders.id, orderId),
+      eq(serviceOrders.depositStatus, 'under_review')
+    )).returning({ id: serviceOrders.id });
+    if (!updated) return { ok: false, error: 'ما كاينش وصل قيد المراجعة لهذا الطلب.' };
+    revalidatePath('/admin/service-orders');
+    revalidatePath('/craftsman/orders');
+    return { ok: true, message: nextStatus === 'verified' ? 'تم تأكيد العربون.' : 'تم رفض الوصل.' };
+  } catch (error) {
+    console.error('Deposit review failed:', error);
+    return { ok: false, error: 'تعذر تحديث حالة العربون.' };
+  }
+}

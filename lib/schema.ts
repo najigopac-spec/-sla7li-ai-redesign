@@ -150,6 +150,13 @@ export const serviceOrders = pgTable(
       .$type<'unpaid' | 'paid' | 'refunded'>()
       .default('unpaid')
       .notNull(),
+    depositAmount: numeric('deposit_amount', { precision: 12, scale: 2 }).notNull().default('0'),
+    depositMethod: text('deposit_method').$type<'rib' | 'cashplus' | null>(),
+    depositStatus: text('deposit_status').$type<'not_submitted' | 'under_review' | 'verified' | 'rejected'>().default('not_submitted').notNull(),
+    depositReceiptData: text('deposit_receipt_data'),
+    depositReceiptMime: text('deposit_receipt_mime'),
+    depositReceiptName: text('deposit_receipt_name'),
+    depositSubmittedAt: timestamp('deposit_submitted_at', { withTimezone: true }),
     submissionToken: uuid('submission_token').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
@@ -166,6 +173,10 @@ export const serviceOrders = pgTable(
     check(
       'service_order_payment_status_check',
       sql`${t.paymentStatus} in ('unpaid','paid','refunded')`
+    ),
+    check(
+      'service_order_deposit_status_check',
+      sql`${t.depositStatus} in ('not_submitted','under_review','verified','rejected')`
     ),
     index('service_orders_craftsman_idx')
       .on(t.craftsmanId, t.status, t.createdAt),

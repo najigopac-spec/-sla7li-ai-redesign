@@ -1,6 +1,4 @@
 
-import { expandedServices } from '@/lib/service-catalog';
-
 export const devices = [
   'ثلاجة',
   'مجمد',
@@ -16,25 +14,20 @@ export const devices = [
 ] as const;
 
 export const cities = [
-  'الدار البيضاء',
-  'الرباط',
-  'مراكش',
-  'فاس',
-  'طنجة',
-  'أكادير',
-  'مكناس',
-  'وجدة',
-  'القنيطرة',
-  'تطوان',
-  'آسفي',
-  'الجديدة',
-  'بني ملال',
-  'الناظور',
-  'مدينة أخرى',
+  'الدار البيضاء','الرباط','سلا','تمارة','الصخيرات','القنيطرة','سيدي قاسم','سيدي سليمان','الخميسات','تيفلت','الرماني',
+  'مراكش','آسفي','الصويرة','شيشاوة','قلعة السراغنة','ابن جرير','الرحامنة','اليوسفية','أمزميز','تحناوت',
+  'فاس','مكناس','صفرو','بولمان','الحاجب','إفران','أزرو','مولاي يعقوب','تاونات','تازة','جرسيف',
+  'طنجة','تطوان','المضيق','الفنيدق','شفشاون','العرائش','القصر الكبير','وزان','أصيلة','الحسيمة','مرتيل',
+  'أكادير','إنزكان','آيت ملول','الدشيرة','تارودانت','تيزنيت','طاطا','شتوكة آيت باها','أولاد تايمة','بنسركاو',
+  'وجدة','الناظور','بركان','تاوريرت','جرادة','فجيج','بوعرفة','الدريوش','زايو','السعيدية','أحفير',
+  'بني ملال','خريبكة','الفقيه بن صالح','أزيلال','قصبة تادلة','خنيفرة','مريرت','دمنات','وادي زم','أبي الجعد',
+  'الرشيدية','ميدلت','تنغير','ورزازات','زاكورة','الريصاني','أرفود','كلميمة','بومالن دادس','قلعة مكونة',
+  'الداخلة','العيون','بوجدور','السمارة','طرفاية','طانطان','كلميم','سيدي إفني','أسا','الوطية',
+  'الجديدة','سيدي بنور','أزمور','البئر الجديد','مولاي عبد الله','سطات','برشيد','بن سليمان','المحمدية','النواصر','مديونة','حد السوالم',
+  'مدينة أخرى'
 ] as const;
 
-// خدمات التشخيص الأساسية
-export const repairSpecialties = [
+export const specialties = [
   'الكهرباء والإنارة',
   'السباكة وإصلاح تسربات المياه',
   'إصلاح الثلاجات والمجمدات',
@@ -59,45 +52,36 @@ export const repairSpecialties = [
   'خدمات أخرى',
 ] as const;
 
-// جميع خدمات الصنايعية مع حذف التكرار
-export const specialties = [
-  ...repairSpecialties,
-  ...expandedServices,
-].filter(
-  (item, index, all) => all.indexOf(item) === index
-);
-
 export const repairStatus = {
-  new: 'جديد',
-  in_progress: 'قيد المعالجة',
-  closed: 'مغلق',
+  new:'جديد',
+  in_progress:'قيد المعالجة',
+  closed:'مغلق'
 } as const;
 
 export const craftsmanStatus = {
-  pending: 'قيد المراجعة',
-  approved: 'معتمد',
-  rejected: 'مرفوض',
+  pending:'قيد المراجعة',
+  approved:'معتمد',
+  rejected:'مرفوض'
 } as const;
 
 export const reviewStatus = {
-  pending: 'بانتظار المراجعة',
-  published: 'منشور',
-  hidden: 'مخفي',
+  pending:'بانتظار المراجعة',
+  published:'منشور',
+  hidden:'مخفي'
 } as const;
 
 export const uncertaintyLabels = {
-  low: 'منخفضة',
-  medium: 'متوسطة',
-  high: 'مرتفعة',
+  low:'منخفضة',
+  medium:'متوسطة',
+  high:'مرتفعة'
 } as const;
 
-export const ratingValues = [1, 2, 3, 4, 5] as const;
+export const ratingValues = [1,2,3,4,5] as const;
 
 export const isOption = (
-  options: readonly string[],
-  value: unknown
-): value is string =>
-  typeof value === 'string' && options.includes(value);
+  options:readonly string[],
+  value:unknown
+): value is string => typeof value==='string' && options.includes(value);
 
 export const DESCRIPTION_MAX = 800;
 

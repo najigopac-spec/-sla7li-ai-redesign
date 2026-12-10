@@ -137,6 +137,20 @@ ON service_orders(craftsman_id, status, created_at);
 
 CREATE INDEX IF NOT EXISTS service_orders_status_idx
 ON service_orders(status, created_at);
+
+-- Deposit receipt workflow (RIB / Cash Plus)
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_amount numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_method text;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_status text NOT NULL DEFAULT 'not_submitted';
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_data text;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_mime text;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_name text;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_submitted_at timestamptz;
+DO $$ BEGIN
+  ALTER TABLE service_orders ADD CONSTRAINT service_order_deposit_status_check
+    CHECK (deposit_status IN ('not_submitted','under_review','verified','rejected'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE INDEX IF NOT EXISTS service_orders_deposit_status_idx ON service_orders(deposit_status, created_at);
 `;
 
 let initialization: Promise<void> | undefined;

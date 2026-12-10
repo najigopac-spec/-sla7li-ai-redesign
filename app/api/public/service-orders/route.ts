@@ -72,8 +72,8 @@ export async function POST(request: Request) {
     fields.customerPhone = 'المرجو كتابة رقم هاتف مغربي صالح.';
   }
 
-  if (!isOption(cities, city)) {
-    fields.city = 'المرجو اختيار المدينة.';
+  if (!isOption(cities, city) && !(city.length >= 2 && city.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(city))) {
+    fields.city = 'المرجو اختيار المدينة أو كتابة اسمها.';
   }
 
   if (
@@ -138,6 +138,11 @@ export async function POST(request: Request) {
     }
 
     const feeCents = Math.round(amountCents * 0.10);
+    const configuredDepositPercent = Number(process.env.DEPOSIT_PERCENT || 20);
+    const depositPercent = Number.isFinite(configuredDepositPercent)
+      ? Math.min(50, Math.max(1, configuredDepositPercent))
+      : 20;
+    const depositCents = Math.round(amountCents * depositPercent / 100);
     const craftsmanCents = amountCents - feeCents;
     const money = (cents: number) => (cents / 100).toFixed(2);
 
@@ -159,6 +164,8 @@ export async function POST(request: Request) {
           craftsmanAmount: money(craftsmanCents),
           status: 'new',
           paymentStatus: 'unpaid',
+          depositAmount: money(depositCents),
+          depositStatus: 'not_submitted',
           submissionToken
         })
         .onConflictDoNothing({
@@ -222,6 +229,9 @@ export async function POST(request: Request) {
       {
         ok: true,
         orderId: result.orderId,
+        depositPercent,
+        depositAmount: money(depositCents),
+        paymentDetails: { rib: process.env.DEPOSIT_RIB || '', cashPlusPhone: process.env.CASHPLUS_PHONE || '', accountName: process.env.DEPOSIT_ACCOUNT_NAME || '' },
         customerChatUrl: chatUrl.toString(),
         message: 'تم إرسال طلب الخدمة بنجاح.'
       },
