@@ -8,11 +8,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Star } from 'lucide-react';
 import {
   cities,
+  devices,
   specialties,
   DESCRIPTION_MAX,
   ratingValues
 } from '@/lib/constants';
-import { serviceCatalog } from '@/lib/service-catalog';
+import { getDeviceServices } from '@/lib/service-catalog';
 import { formatNumber } from '@/lib/format';
 import {
   validateSubmission,
@@ -48,6 +49,20 @@ export function PublicSubmissionForm({
   buttonLabel: string;
   children?: ReactNode;
 }) {
+  const initialService = defaults.device ?? '';
+  const initialDevice =
+    devices.find(device => initialService.endsWith(` — ${device}`)) ??
+    (devices.includes(initialService as typeof devices[number])
+      ? initialService
+      : '');
+
+  const [selectedDevice, setSelectedDevice] = useState(initialDevice);
+  const [selectedService, setSelectedService] = useState(
+    initialService.endsWith(` — ${initialDevice}`) && initialDevice
+      ? initialService
+      : ''
+  );
+
   const token = useRef('');
   const submitting = useRef(false);
   const [ready, setReady] = useState(false);
@@ -172,6 +187,10 @@ export function PublicSubmissionForm({
       useId
     );
 
+  const deviceServices = selectedDevice
+    ? getDeviceServices(selectedDevice)
+    : [];
+
   return (
     <div className="stack" data-project-use={flowUse}>
       {result ? (
@@ -270,11 +289,59 @@ export function PublicSubmissionForm({
 
             {kind === 'repair' && (
               <>
-                {select(
-                  'device',
-                  'الخدمة المطلوبة',
-                  serviceCatalog,
+                {field(
+                  'deviceChoice',
+                  'اختار الجهاز',
+                  <select
+                    id={`${kind}-deviceChoice`}
+                    name="deviceChoice"
+                    className="field-control"
+                    value={selectedDevice}
+                    onChange={event => {
+                      setSelectedDevice(event.target.value);
+                      setSelectedService('');
+                      setFields(current => ({
+                        ...current,
+                        device: ''
+                      }));
+                    }}
+                  >
+                    <option value="">اختار الجهاز أولاً</option>
+                    {devices.map(device => (
+                      <option key={device} value={device}>
+                        {device}
+                      </option>
+                    ))}
+                  </select>,
                   optionUse
+                )}
+
+                {field(
+                  'device',
+                  'اختار المهمة المطلوبة',
+                  <select
+                    id={`${kind}-device`}
+                    name="device"
+                    className="field-control"
+                    value={selectedService}
+                    disabled={!selectedDevice}
+                    aria-invalid={!!fields.device}
+                    aria-describedby={
+                      fields.device ? `${kind}-device-error` : undefined
+                    }
+                    onChange={event => setSelectedService(event.target.value)}
+                  >
+                    <option value="">
+                      {selectedDevice
+                        ? 'اختار المهمة'
+                        : 'اختار الجهاز أولاً'}
+                    </option>
+                    {deviceServices.map(service => (
+                      <option key={service} value={service}>
+                        {service.slice(0, service.lastIndexOf(' — '))}
+                      </option>
+                    ))}
+                  </select>
                 )}
 
                 {field(
