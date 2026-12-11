@@ -1,52 +1,89 @@
 
-export const dynamic = 'force-dynamic';
+import { guardPublicSubmission } from '@/lib/public-form-guard';
+import { openDb } from '@/lib/db';
+import { repairRequests } from '@/lib/schema';
+import {
+  SAVE_ERROR,
+  validateSubmission
+} from '@/lib/validation/submissions';
 
-import { RepairRequestForm } from '@/components/repair-request-form';
-import { devices, DESCRIPTION_MAX, isOption } from '@/lib/constants';
-import { serviceCatalog } from '@/lib/service-catalog';
+const PUBLIC_SUBMISSION = {
+  resource: 'repair-request',
+  moderation: 'auto',
+  rateLimit: { max: 5, windowMs: 60_000 },
+  honeypot: true
+} as const;
 
-export const metadata = {
-  title: 'اطلب إصلاح',
-  description: 'أرسل طلب إصلاح لفريق صلّح لي.'
-};
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
 
-export default async function Page({
-  searchParams
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const query = await searchParams;
-
-  const requestedService =
-    typeof query.service === 'string' ? query.service : '';
-
-  const requestedDevice =
-    typeof query.device === 'string' ? query.device : '';
-
-  const device = isOption(serviceCatalog, requestedService)
-    ? requestedService
-    : isOption(devices, requestedDevice)
-      ? requestedDevice
-      : '';
-
-  const description =
-    typeof query.description === 'string'
-      ? query.description.slice(0, DESCRIPTION_MAX)
-      : '';
-
-  return (
-    <main
-      className="site-container site-page form-page stack"
-      data-design-section="request_form"
-    >
-      <h1 className="text-display-h1" data-design-type="display-h1">
-        اطلب إصلاح
-      </h1>
-
-      <RepairRequestForm
-        device={device}
-        description={description}
-      />
-    </main>
+  const rejected = guardPublicSubmission(
+    request,
+    PUBLIC_SUBMISSION,
+    body
   );
+
+  if (rejected) return rejected;
+
+  const { data, fields } = validateSubmission(
+    'repair',
+    body ?? {}
+  );
+
+  if (Object.keys(fields).length) {
+    return Response.json(
+      {
+        ok: false,
+        error: 'المرجو مراجعة البيانات.',
+        fields
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const db = await openDb();
+
+    const [row] = await db
+      .insert(repairRequests)
+      .values({
+        name: data.name,
+        phone: data.phone,
+        city: data.city,
+        device: data.device,
+        description: data.description,
+        status: 'new',
+        submissionToken: data.submissionToken
+      })
+      .onConflictDoNothing({
+        target: repairRequests.submissionToken
+      })
+      .returning({ id: repairRequests.id });
+
+    if (!row) {
+      return Response.json(
+        {
+          ok: false,
+          replay: true,
+          error: 'سبق إرسال هذا الطلب.'
+        },
+        { status: 409 }
+      );
+    }
+
+    return Response.json(
+      {
+        ok: true,
+        mode: 'real',
+        id: row.id,
+        message: 'توصلنا بطلبك'
+      },
+      { status: 201 }
+    );
+  } catch {
+    return Response.json(
+      { ok: false, error: SAVE_ERROR },
+      { status: 503 }
+    );
+  }
 }
