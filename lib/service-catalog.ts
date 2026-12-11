@@ -1,5 +1,5 @@
 
-const devices = [
+export const devices = [
   'ثلاجة منزلية','مجمد أفقي','مجمد عمودي','ثلاجة عرض تجارية',
   'غسالة أوتوماتيكية','غسالة نصف أوتوماتيكية','نشافة ملابس','غسالة صحون',
   'مكيف سبليت','مكيف متنقل','مكيف مركزي','مروحة سقف','مروحة أرضية',
@@ -14,7 +14,7 @@ const devices = [
   'مولد كهربائي','نظام طاقة شمسية'
 ] as const;
 
-const tasks = [
+export const tasks = [
   'تشخيص العطل',
   'إصلاح عطل كهربائي',
   'إصلاح عطل ميكانيكي',
@@ -37,9 +37,17 @@ const tasks = [
   'فحص شامل قبل الشراء'
 ] as const;
 
-/** 50 جهاز × 20 مهمة = 1000 خدمة */
 export const serviceCatalog: string[] = devices.flatMap(device =>
   tasks.map(task => `${task} — ${device}`)
 );
 
 export const serviceCatalogCount = serviceCatalog.length;
+
+/** المهام المتاحة لجهاز معين */
+export function getDeviceServices(device: string): string[] {
+  if (!devices.includes(device as typeof devices[number])) {
+    return [];
+  }
+
+  return tasks.map(task => `${task} — ${device}`);
+}
