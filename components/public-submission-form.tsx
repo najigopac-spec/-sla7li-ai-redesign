@@ -8,11 +8,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Star } from 'lucide-react';
 import {
   cities,
-  devices,
   specialties,
   DESCRIPTION_MAX,
   ratingValues
 } from '@/lib/constants';
+import { serviceCatalog } from '@/lib/service-catalog';
 import { formatNumber } from '@/lib/format';
 import {
   validateSubmission,
@@ -166,7 +166,7 @@ export function PublicSubmissionForm({
       <select {...props(name)}>
         <option value="">{`اختيار ${label}`}</option>
         {options.map(item => (
-          <option key={item}>{item}</option>
+          <option key={item} value={item}>{item}</option>
         ))}
       </select>,
       useId
@@ -270,7 +270,12 @@ export function PublicSubmissionForm({
 
             {kind === 'repair' && (
               <>
-                {select('device', 'الجهاز', devices, optionUse)}
+                {select(
+                  'device',
+                  'الخدمة المطلوبة',
+                  serviceCatalog,
+                  optionUse
+                )}
 
                 {field(
                   'description',
