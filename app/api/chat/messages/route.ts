@@ -81,9 +81,24 @@ export async function GET(request: Request) {
       LIMIT 100
     `);
 
+    const orderResult = await db.execute<{
+      id: string; customer_phone: string; quote_amount: string | null;
+      quote_status: string; quote_message: string | null; deposit_amount: string;
+      deposit_status: string; deposit_method: string | null; payment_plan: string;
+    }>(sql`
+      SELECT o.id, o.customer_phone, o.quote_amount, o.quote_status,
+             o.quote_message, o.deposit_amount, o.deposit_status, o.deposit_method, o.payment_plan
+      FROM service_orders o
+      JOIN service_conversation c ON c.service_order_id = o.id
+      WHERE c.id = ${conversationId}
+      LIMIT 1
+    `);
+
     return Response.json({
       ok: true,
-      messages: result.rows
+      messages: result.rows,
+      order: orderResult.rows[0] || null,
+      paymentDetails: { rib: process.env.DEPOSIT_RIB || '', cashPlusPhone: process.env.CASHPLUS_PHONE || '', accountName: process.env.DEPOSIT_ACCOUNT_NAME || '' }
     });
   } catch (error) {
     console.error('Chat messages read failed:', error);

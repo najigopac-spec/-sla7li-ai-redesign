@@ -15,6 +15,10 @@ type Order = {
   depositAmount: string | number;
   depositStatus: string;
   depositMethod: string | null;
+  quoteAmount: string | number | null;
+  quoteStatus: string;
+  quoteMessage: string | null;
+  paymentPlan: string;
   status: string;
   createdAt: string;
 };
@@ -54,6 +58,8 @@ export default function CraftsmanOrdersPage() {
   const [pendingId, setPendingId] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [quoteAmounts, setQuoteAmounts] = useState<Record<string, string>>({});
+  const [quoteMessages, setQuoteMessages] = useState<Record<string, string>>({});
 
   const loadOrders = useCallback(async () => {
     try {
@@ -121,6 +127,20 @@ export default function CraftsmanOrdersPage() {
     } finally {
       setPendingId('');
     }
+  }
+
+  async function submitQuote(orderId: string) {
+    setPendingId(orderId); setError(''); setMessage('');
+    try {
+      const response = await fetch('/api/craftsman/service-orders/quote', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, amount: quoteAmounts[orderId] || '', message: quoteMessages[orderId] || '' })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'تعذر إرسال الثمن.');
+      setMessage(data.message || 'تم إرسال الثمن للزبون.'); await loadOrders();
+    } catch (err) { setError(err instanceof Error ? err.message : 'تعذر إرسال الثمن.'); }
+    finally { setPendingId(''); }
   }
 
   return (
@@ -201,10 +221,25 @@ export default function CraftsmanOrdersPage() {
               </p>
 
               <p>
-                <strong>الثمن المتفق عليه:</strong>{' '}
+                <strong>الثمن التقديري الأولي:</strong>{' '}
                 {money(order.amount)}
               </p>
               <p><strong>العربون:</strong> {money(order.depositAmount)} · {({not_submitted:'لم يرسل الوصل',under_review:'الوصل قيد المراجعة',verified:'تم التأكيد',rejected:'الوصل مرفوض'} as Record<string,string>)[order.depositStatus] || order.depositStatus}</p>
+              <p><strong>عرض الثمن:</strong> {order.quoteStatus === 'pending_customer' ? 'في انتظار موافقة الزبون' : order.quoteStatus === 'accepted' ? 'وافق الزبون' : order.quoteStatus === 'rejected' ? 'رفض الزبون' : 'لم يتم اقتراح ثمن بعد'}</p>
+              {order.quoteAmount && <p><strong>الثمن المقترح:</strong> {money(order.quoteAmount)}</p>}
+              {order.quoteMessage && <p><strong>ملاحظة:</strong> {order.quoteMessage}</p>}
+              {order.quoteStatus !== 'accepted' && order.status !== 'cancelled' && order.status !== 'completed' && (
+                <div className="surface stack">
+                  <h3 className="font-bold">إرسال الثمن النهائي للزبون</h3>
+                  <label className="field">الثمن النهائي بالدرهم
+                    <input type="number" min="1" step="0.01" value={quoteAmounts[order.id] || ''} onChange={e => setQuoteAmounts(old => ({ ...old, [order.id]: e.target.value }))} placeholder="مثال: 500" />
+                  </label>
+                  <label className="field">ملاحظة للزبون (اختياري)
+                    <textarea maxLength={500} value={quoteMessages[order.id] || ''} onChange={e => setQuoteMessages(old => ({ ...old, [order.id]: e.target.value }))} />
+                  </label>
+                  <button type="button" className="site-button" disabled={pendingId === order.id || !(Number(quoteAmounts[order.id]) >= 1)} onClick={() => void submitQuote(order.id)}>{pendingId === order.id ? 'جارٍ الإرسال...' : 'إرسال الثمن للموافقة'}</button>
+                </div>
+              )}
 
               <p className="text-small">
                 {new Date(order.createdAt).toLocaleString('ar-MA')}

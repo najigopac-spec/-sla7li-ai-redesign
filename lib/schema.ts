@@ -157,6 +157,12 @@ export const serviceOrders = pgTable(
     depositReceiptMime: text('deposit_receipt_mime'),
     depositReceiptName: text('deposit_receipt_name'),
     depositSubmittedAt: timestamp('deposit_submitted_at', { withTimezone: true }),
+    quoteAmount: numeric('quote_amount', { precision: 12, scale: 2 }),
+    quoteStatus: text('quote_status').$type<'not_proposed' | 'pending_customer' | 'accepted' | 'rejected'>().default('not_proposed').notNull(),
+    quoteMessage: text('quote_message'),
+    quoteSubmittedAt: timestamp('quote_submitted_at', { withTimezone: true }),
+    quoteAcceptedAt: timestamp('quote_accepted_at', { withTimezone: true }),
+    paymentPlan: text('payment_plan').$type<'deposit' | 'after_service'>().default('deposit').notNull(),
     submissionToken: uuid('submission_token').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()

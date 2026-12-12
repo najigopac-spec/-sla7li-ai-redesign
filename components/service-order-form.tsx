@@ -199,26 +199,9 @@ export function ServiceOrderForm({
         )}
 
         {orderId && (
-          <div className="surface stack" aria-live="polite">
-            <h3 className="font-bold">أداء العربون وإرسال الوصل</h3>
-            <p>العربون المطلوب حالياً: <strong>{depositAmount || '—'} درهم</strong>. نسبة العربون الافتراضية 20% ويمكن تعديلها من إعدادات المنصة.</p>
-            {paymentDetails.accountName && <p>اسم المستفيد: <strong>{paymentDetails.accountName}</strong></p>}
-            <p>RIB: <strong dir="ltr">{paymentDetails.rib || 'خاص الإدارة تضيف RIB في إعدادات Vercel'}</strong></p>
-            <p>Cash Plus: <strong dir="ltr">{paymentDetails.cashPlusPhone || 'خاص الإدارة تضيف الرقم في إعدادات Vercel'}</strong></p>
-            <label className="field">طريقة الأداء
-              <select value={depositMethod} onChange={e => setDepositMethod(e.target.value as 'rib'|'cashplus')}>
-                <option value="rib">تحويل بنكي RIB</option><option value="cashplus">Cash Plus</option>
-              </select>
-            </label>
-            <label className="field">رقم الهاتف المستعمل في الطلب
-              <input value={orderPhone} readOnly dir="ltr" />
-            </label>
-            <label className="field">وصل الأداء (JPG أو PNG أو PDF، حتى 3MB)
-              <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setReceipt(e.target.files?.[0] || null)} />
-            </label>
-            <button type="button" className="site-button" disabled={!receipt || receiptLoading} onClick={() => void uploadReceipt()}>{receiptLoading ? 'جارٍ رفع الوصل...' : 'إرسال وصل العربون'}</button>
-            {receiptMessage && <p role="status">{receiptMessage}</p>}
-            <p className="text-small">لن يتم اعتبار العربون مؤدى حتى تراجع الإدارة الوصل وتؤكده.</p>
+          <div className="surface stack">
+            <h3 className="font-bold">الخطوة التالية: الثمن النهائي</h3>
+            <p>ما غاديش تخلص دابا. الصنايعي غادي يرسل ليك الثمن النهائي فالمحادثة، ومن بعد تختار إما عربون 10% أو الأداء بعد إتمام الخدمة.</p>
           </div>
         )}
 

@@ -35,10 +35,13 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, error: 'محتوى الملف لا يطابق نوعه.' }, { status: 400 });
     }
     const db = await openDb();
-    const [order] = await db.select({ id: serviceOrders.id, customerPhone: serviceOrders.customerPhone, depositStatus: serviceOrders.depositStatus })
+    const [order] = await db.select({ id: serviceOrders.id, customerPhone: serviceOrders.customerPhone, depositStatus: serviceOrders.depositStatus, quoteStatus: serviceOrders.quoteStatus, paymentPlan: serviceOrders.paymentPlan })
       .from(serviceOrders).where(eq(serviceOrders.id, orderId)).limit(1);
     if (!order || normalizePhone(order.customerPhone) !== phone) {
       return Response.json({ ok: false, error: 'الطلب غير موجود أو رقم الهاتف غير مطابق.' }, { status: 404 });
+    }
+    if (order.quoteStatus !== 'accepted' || order.paymentPlan !== 'deposit' || Number(order.depositAmount) <= 0) {
+      return Response.json({ ok: false, error: 'خاصك توافق أولاً على الثمن النهائي وتختار العربون.' }, { status: 409 });
     }
     if (order.depositStatus === 'verified') {
       return Response.json({ ok: false, error: 'تم تأكيد العربون لهذا الطلب من قبل.' }, { status: 409 });

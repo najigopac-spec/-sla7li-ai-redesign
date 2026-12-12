@@ -6,21 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Star } from 'lucide-react';
-
 import {
   cities,
+  devices,
   specialties,
   DESCRIPTION_MAX,
   ratingValues
 } from '@/lib/constants';
-
-import {
-  devices as serviceDevices,
-  getDeviceServices
-} from '@/lib/service-catalog';
-
 import { formatNumber } from '@/lib/format';
-
 import {
   validateSubmission,
   type SubmissionKind,
@@ -30,7 +23,6 @@ import {
   COMMENT_MAX,
   SAVE_ERROR
 } from '@/lib/validation/submissions';
-
 import { readRepairReceipt } from '@/actions/repair-requests';
 
 export function PublicSubmissionForm({
@@ -56,29 +48,8 @@ export function PublicSubmissionForm({
   buttonLabel: string;
   children?: ReactNode;
 }) {
-  const initialService = defaults.device ?? '';
-
-  const initialDevice =
-    serviceDevices.find(device =>
-      initialService.endsWith(` — ${device}`)
-    ) ??
-    (serviceDevices.includes(
-      initialService as typeof serviceDevices[number]
-    )
-      ? initialService
-      : '');
-
-  const [selectedDevice, setSelectedDevice] = useState(initialDevice);
-
-  const [selectedService, setSelectedService] = useState(
-    initialDevice && initialService.endsWith(` — ${initialDevice}`)
-      ? initialService
-      : ''
-  );
-
   const token = useRef('');
   const submitting = useRef(false);
-
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -137,11 +108,7 @@ export function PublicSubmissionForm({
 
       if (!res.ok || !data.ok || data.mode !== 'real') {
         setFields(data.fields ?? {});
-        setError(
-          data.fields && !data.fields.form
-            ? ''
-            : data.error ?? SAVE_ERROR
-        );
+        setError(data.fields && !data.fields.form ? '' : data.error ?? SAVE_ERROR);
         return;
       }
 
@@ -169,9 +136,7 @@ export function PublicSubmissionForm({
     id: `${kind}-${name}`,
     name,
     'aria-invalid': !!fields[name],
-    'aria-describedby': fields[name]
-      ? `${kind}-${name}-error`
-      : undefined,
+    'aria-describedby': fields[name] ? `${kind}-${name}-error` : undefined,
     className: 'field-control',
     defaultValue: defaults[name] ?? ''
   });
@@ -201,17 +166,11 @@ export function PublicSubmissionForm({
       <select {...props(name)}>
         <option value="">{`اختيار ${label}`}</option>
         {options.map(item => (
-          <option key={item} value={item}>
-            {item}
-          </option>
+          <option key={item}>{item}</option>
         ))}
       </select>,
       useId
     );
-
-  const deviceServices = selectedDevice
-    ? getDeviceServices(selectedDevice)
-    : [];
 
   return (
     <div className="stack" data-project-use={flowUse}>
@@ -257,11 +216,7 @@ export function PublicSubmissionForm({
             {kind === 'review' && (
               <fieldset
                 className="field"
-                aria-describedby={
-                  fields.rating
-                    ? `${kind}-rating-error`
-                    : undefined
-                }
+                aria-describedby={fields.rating ? `${kind}-rating-error` : undefined}
               >
                 <legend>عدد النجوم</legend>
 
@@ -275,9 +230,7 @@ export function PublicSubmissionForm({
                         value={n}
                         aria-label={`${formatNumber(n)} نجوم`}
                       />
-
                       <Star className="star" aria-hidden="true" />
-
                       <span className="text-small" aria-hidden="true">
                         {formatNumber(n)}
                       </span>
@@ -313,72 +266,11 @@ export function PublicSubmissionForm({
                 />
               )}
 
-            {kind !== 'review' &&
-              select('city', 'المدينة', cities, cityUse)}
+            {kind !== 'review' && select('city', 'المدينة', cities, cityUse)}
 
             {kind === 'repair' && (
               <>
-                {field(
-                  'deviceChoice',
-                  'اختار الجهاز',
-                  <select
-                    id={`${kind}-deviceChoice`}
-                    name="deviceChoice"
-                    className="field-control"
-                    value={selectedDevice}
-                    onChange={event => {
-                      setSelectedDevice(event.target.value);
-                      setSelectedService('');
-
-                      setFields(current => ({
-                        ...current,
-                        device: ''
-                      }));
-                    }}
-                  >
-                    <option value="">اختار الجهاز أولاً</option>
-
-                    {serviceDevices.map(device => (
-                      <option key={device} value={device}>
-                        {device}
-                      </option>
-                    ))}
-                  </select>,
-                  optionUse
-                )}
-
-                {field(
-                  'device',
-                  'اختار المهمة المطلوبة',
-                  <select
-                    id={`${kind}-device`}
-                    name="device"
-                    className="field-control"
-                    value={selectedService}
-                    disabled={!selectedDevice}
-                    aria-invalid={!!fields.device}
-                    aria-describedby={
-                      fields.device
-                        ? `${kind}-device-error`
-                        : undefined
-                    }
-                    onChange={event =>
-                      setSelectedService(event.target.value)
-                    }
-                  >
-                    <option value="">
-                      {selectedDevice
-                        ? 'اختار المهمة'
-                        : 'اختار الجهاز أولاً'}
-                    </option>
-
-                    {deviceServices.map(service => (
-                      <option key={service} value={service}>
-                        {service.slice(0, service.lastIndexOf(' — '))}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                {select('device', 'الجهاز', devices, optionUse)}
 
                 {field(
                   'description',

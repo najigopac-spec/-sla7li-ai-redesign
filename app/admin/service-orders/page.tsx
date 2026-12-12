@@ -64,6 +64,7 @@ export default async function ServiceOrdersAdminPage() {
                   <th>المدينة</th>
                   <th>وصف الخدمة</th>
                   <th>الحالة</th>
+                  <th>الثمن النهائي</th>
                   <th>العربون</th>
                   <th>التاريخ</th>
                   <th>الإجراء</th>
@@ -92,6 +93,7 @@ export default async function ServiceOrdersAdminPage() {
                     <td>
                       {statusLabels[order.status] || order.status}
                     </td>
+                    <td>{order.quoteAmount ? `${Number(order.quoteAmount).toFixed(2)} درهم` : 'لم يُقترح بعد'} · {({not_proposed:'غير مقترح',pending_customer:'ينتظر موافقة الزبون',accepted:'مقبول',rejected:'مرفوض'} as Record<string,string>)[order.quoteStatus] || order.quoteStatus}</td>
                     <td>
                       {Number(order.depositAmount || 0).toFixed(2)} درهم · {({not_submitted:'لم يرسل',under_review:'قيد المراجعة',verified:'مؤكد',rejected:'مرفوض'} as Record<string,string>)[order.depositStatus] || order.depositStatus}
                       {order.depositMethod ? ` · ${order.depositMethod === 'rib' ? 'RIB' : 'Cash Plus'}` : ''}

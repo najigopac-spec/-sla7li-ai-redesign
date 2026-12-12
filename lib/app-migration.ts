@@ -146,6 +146,19 @@ ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_data text;
 ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_mime text;
 ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_receipt_name text;
 ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS deposit_submitted_at timestamptz;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS quote_amount numeric(12,2);
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS quote_status text NOT NULL DEFAULT 'not_proposed';
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS quote_message text;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS quote_submitted_at timestamptz;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS quote_accepted_at timestamptz;
+ALTER TABLE service_orders ADD COLUMN IF NOT EXISTS payment_plan text NOT NULL DEFAULT 'deposit';
+DO $$ BEGIN
+  ALTER TABLE service_orders ADD CONSTRAINT service_order_payment_plan_check CHECK (payment_plan IN ('deposit','after_service'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  ALTER TABLE service_orders ADD CONSTRAINT service_order_quote_status_check
+    CHECK (quote_status IN ('not_proposed','pending_customer','accepted','rejected'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN
   ALTER TABLE service_orders ADD CONSTRAINT service_order_deposit_status_check
     CHECK (deposit_status IN ('not_submitted','under_review','verified','rejected'));

@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      path: '/api/chat',
+      path: '/',
       expires: expiresAt
     });
 

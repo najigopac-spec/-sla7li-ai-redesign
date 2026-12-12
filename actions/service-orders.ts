@@ -37,6 +37,8 @@ export async function updateServiceOrderStatus(
       .select({
         id: serviceOrders.id,
         status: serviceOrders.status,
+        depositStatus: serviceOrders.depositStatus,
+        paymentPlan: serviceOrders.paymentPlan,
       })
       .from(serviceOrders)
       .where(eq(serviceOrders.id, orderId))
@@ -44,6 +46,10 @@ export async function updateServiceOrderStatus(
 
     if (!order) {
       return { ok: false, error: 'الطلب غير موجود.' };
+    }
+
+    if (nextStatus === 'in_progress' && order.paymentPlan === 'deposit' && order.depositStatus !== 'verified') {
+      return { ok: false, error: 'خاص الإدارة تأكد العربون قبل بداية الخدمة.' };
     }
 
     if (!allowedTransitions[order.status]?.includes(nextStatus)) {

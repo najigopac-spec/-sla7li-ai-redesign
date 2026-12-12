@@ -52,6 +52,10 @@ export async function GET() {
         depositAmount: serviceOrders.depositAmount,
         depositStatus: serviceOrders.depositStatus,
         depositMethod: serviceOrders.depositMethod,
+        quoteAmount: serviceOrders.quoteAmount,
+        quoteStatus: serviceOrders.quoteStatus,
+        quoteMessage: serviceOrders.quoteMessage,
+        paymentPlan: serviceOrders.paymentPlan,
         createdAt: serviceOrders.createdAt,
       })
       .from(serviceOrders)
@@ -112,6 +116,8 @@ export async function PATCH(request: Request) {
       .select({
         id: serviceOrders.id,
         status: serviceOrders.status,
+        depositStatus: serviceOrders.depositStatus,
+        paymentPlan: serviceOrders.paymentPlan,
       })
       .from(serviceOrders)
       .where(
@@ -127,6 +133,10 @@ export async function PATCH(request: Request) {
         { ok: false, error: 'الطلب غير موجود أو لا يخص حسابك.' },
         { status: 404 }
       );
+    }
+
+    if (nextStatus === 'in_progress' && order.paymentPlan === 'deposit' && order.depositStatus !== 'verified') {
+      return Response.json({ ok: false, error: 'خاص الإدارة تأكد العربون قبل بداية الخدمة.' }, { status: 409 });
     }
 
     if (!allowedTransitions[order.status]?.includes(nextStatus)) {

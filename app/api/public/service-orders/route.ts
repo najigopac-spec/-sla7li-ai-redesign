@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   const data = body as Record<string, unknown>;
 
-  const read = (key: string): string =>
+  const read = (key: string) =>
     typeof data[key] === 'string'
       ? (data[key] as string).trim()
       : '';
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   const craftsmanId = read('craftsmanId');
   const customerName = read('customerName');
   const customerPhone = normalizePhone(read('customerPhone'));
-  const city: string = read('city');
+  const city = read('city');
   const serviceDescription = read('serviceDescription');
   const submissionToken = read('submissionToken');
   const amountText = read('serviceAmount');
@@ -72,13 +72,7 @@ export async function POST(request: Request) {
     fields.customerPhone = 'المرجو كتابة رقم هاتف مغربي صالح.';
   }
 
-  // Validate custom city BEFORE isOption narrows the type.
-  const validCustomCity =
-    city.length >= 2 &&
-    city.length <= 80 &&
-    /^[\p{L}\p{M} .'-]+$/u.test(city);
-
-  if (!isOption(cities, city) && !validCustomCity) {
+  if (!isOption(cities, city) && !(city.length >= 2 && city.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(city))) {
     fields.city = 'المرجو اختيار المدينة أو كتابة اسمها.';
   }
 
@@ -144,23 +138,9 @@ export async function POST(request: Request) {
     }
 
     const feeCents = Math.round(amountCents * 0.10);
-
-    const configuredDepositPercent = Number(
-      process.env.DEPOSIT_PERCENT || 20
-    );
-
-    const depositPercent = Number.isFinite(configuredDepositPercent)
-      ? Math.min(50, Math.max(1, configuredDepositPercent))
-      : 20;
-
-    const depositCents = Math.round(
-      amountCents * depositPercent / 100
-    );
-
+    const depositPercent = 10;
     const craftsmanCents = amountCents - feeCents;
-
-    const money = (cents: number) =>
-      (cents / 100).toFixed(2);
+    const money = (cents: number) => (cents / 100).toFixed(2);
 
     await ensureChatTables();
     await ensureCraftsmanNotificationTable();
@@ -180,8 +160,9 @@ export async function POST(request: Request) {
           craftsmanAmount: money(craftsmanCents),
           status: 'new',
           paymentStatus: 'unpaid',
-          depositAmount: money(depositCents),
+          depositAmount: '0.00',
           depositStatus: 'not_submitted',
+          quoteStatus: 'not_proposed',
           submissionToken
         })
         .onConflictDoNothing({
@@ -246,12 +227,8 @@ export async function POST(request: Request) {
         ok: true,
         orderId: result.orderId,
         depositPercent,
-        depositAmount: money(depositCents),
-        paymentDetails: {
-          rib: process.env.DEPOSIT_RIB || '',
-          cashPlusPhone: process.env.CASHPLUS_PHONE || '',
-          accountName: process.env.DEPOSIT_ACCOUNT_NAME || ''
-        },
+        depositAmount: '0.00',
+        paymentDetails: { rib: process.env.DEPOSIT_RIB || '', cashPlusPhone: process.env.CASHPLUS_PHONE || '', accountName: process.env.DEPOSIT_ACCOUNT_NAME || '' },
         customerChatUrl: chatUrl.toString(),
         message: 'تم إرسال طلب الخدمة بنجاح.'
       },
