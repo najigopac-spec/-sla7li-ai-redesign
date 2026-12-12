@@ -138,7 +138,7 @@ export const serviceOrders = pgTable(
     serviceDescription: text('service_description').notNull(),
     serviceAmount: numeric('service_amount', { precision: 12, scale: 2 }).notNull(),
     platformFeePercent: numeric('platform_fee_percent', { precision: 5, scale: 2 })
-      .default('10')
+      .default('0')
       .notNull(),
     platformFeeAmount: numeric('platform_fee_amount', { precision: 12, scale: 2 }).notNull(),
     craftsmanAmount: numeric('craftsman_amount', { precision: 12, scale: 2 }).notNull(),
@@ -169,7 +169,7 @@ export const serviceOrders = pgTable(
   },
   t => [
     check('service_order_amount_check', sql`${t.serviceAmount} > 0`),
-    check('service_order_fee_percent_check', sql`${t.platformFeePercent} = 10`),
+    check('service_order_fee_percent_check', sql`${t.platformFeePercent} >= 0`),
     check('service_order_fee_amount_check', sql`${t.platformFeeAmount} >= 0`),
     check('service_order_craftsman_amount_check', sql`${t.craftsmanAmount} >= 0`),
     check(

@@ -97,8 +97,8 @@ CREATE TABLE IF NOT EXISTS service_orders (
   service_amount numeric(12,2) NOT NULL
     CHECK (service_amount > 0),
 
-  platform_fee_percent numeric(5,2) NOT NULL DEFAULT 10
-    CHECK (platform_fee_percent = 10),
+  platform_fee_percent numeric(5,2) NOT NULL DEFAULT 0
+    CONSTRAINT service_order_fee_percent_check CHECK (platform_fee_percent >= 0),
 
   platform_fee_amount numeric(12,2) NOT NULL
     CHECK (platform_fee_amount >= 0),
@@ -163,6 +163,12 @@ DO $$ BEGIN
   ALTER TABLE service_orders ADD CONSTRAINT service_order_deposit_status_check
     CHECK (deposit_status IN ('not_submitted','under_review','verified','rejected'));
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Platform commission is disabled for launch; deposit is a separate customer payment.
+ALTER TABLE service_orders ALTER COLUMN platform_fee_percent SET DEFAULT 0;
+ALTER TABLE service_orders DROP CONSTRAINT IF EXISTS service_orders_platform_fee_percent_check;
+ALTER TABLE service_orders DROP CONSTRAINT IF EXISTS service_order_fee_percent_check;
+ALTER TABLE service_orders ADD CONSTRAINT service_order_fee_percent_check CHECK (platform_fee_percent >= 0);
+
 CREATE INDEX IF NOT EXISTS service_orders_deposit_status_idx ON service_orders(deposit_status, created_at);
 `;
 

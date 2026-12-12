@@ -39,12 +39,12 @@ export async function POST(request: Request) {
     if (!paymentPlan) return Response.json({ ok: false, error: 'اختار طريقة الأداء.' }, { status: 400 });
     const finalAmount = Number(order.quoteAmount);
     const deposit = paymentPlan === 'deposit' ? (Math.round(finalAmount * 100 * 0.10) / 100).toFixed(2) : '0.00';
-    const fee = (Math.round(finalAmount * 100 * 0.10) / 100).toFixed(2);
-    const craftsmanAmount = (finalAmount - Number(fee)).toFixed(2);
+    const fee = '0.00';
+    const craftsmanAmount = finalAmount.toFixed(2);
     const [updated] = await db.update(serviceOrders).set({
       quoteStatus: 'accepted', quoteAcceptedAt: new Date(), serviceAmount: finalAmount.toFixed(2),
       depositAmount: deposit, depositStatus: 'not_submitted', paymentPlan,
-      platformFeeAmount: fee, craftsmanAmount, updatedAt: new Date()
+      platformFeePercent: '0', platformFeeAmount: fee, craftsmanAmount, updatedAt: new Date()
     }).where(and(eq(serviceOrders.id, authorizedOrder), eq(serviceOrders.quoteStatus, 'pending_customer')))
       .returning({ id: serviceOrders.id });
     if (!updated) return Response.json({ ok: false, error: 'تبدلات حالة الثمن. عاود تحديث المحادثة.' }, { status: 409 });

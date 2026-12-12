@@ -137,9 +137,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const feeCents = Math.round(amountCents * 0.10);
+    const feeCents = 0;
     const depositPercent = 10;
-    const craftsmanCents = amountCents - feeCents;
+    const craftsmanCents = amountCents;
     const money = (cents: number) => (cents / 100).toFixed(2);
 
     await ensureChatTables();
@@ -155,8 +155,8 @@ export async function POST(request: Request) {
           city,
           serviceDescription,
           serviceAmount: money(amountCents),
-          platformFeePercent: '10',
-          platformFeeAmount: money(feeCents),
+          platformFeePercent: '0',
+          platformFeeAmount: '0.00',
           craftsmanAmount: money(craftsmanCents),
           status: 'new',
           paymentStatus: 'unpaid',

@@ -96,8 +96,8 @@ export async function POST(request: Request) {
   }
 
   const amount = amountInCents / 100;
-  const platformFee = Math.round(amountInCents * 10 / 100) / 100;
-  const craftsmanAmount = amount - platformFee;
+  const platformFee = 0;
+  const craftsmanAmount = amount;
 
   try {
     const db = await openDb();
@@ -139,8 +139,8 @@ export async function POST(request: Request) {
         city,
         serviceDescription,
         serviceAmount: amount.toFixed(2),
-        platformFeePercent: '10',
-        platformFeeAmount: platformFee.toFixed(2),
+        platformFeePercent: '0',
+        platformFeeAmount: '0.00',
         craftsmanAmount: craftsmanAmount.toFixed(2),
         status: 'new',
         paymentStatus: 'unpaid',
