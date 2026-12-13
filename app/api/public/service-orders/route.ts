@@ -4,7 +4,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { guardPublicSubmission } from '@/lib/public-form-guard';
 import { openDb } from '@/lib/db';
 import { craftsmen, serviceOrders } from '@/lib/schema';
-import { cities, isOption, DESCRIPTION_MAX } from '@/lib/constants';
+import { DESCRIPTION_MAX } from '@/lib/constants';
 import {
   isUuid,
   normalizePhone,
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     fields.customerPhone = 'المرجو كتابة رقم هاتف مغربي صالح.';
   }
 
-  if (!isOption(cities, city) && !(city.length >= 2 && city.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(city))) {
+  if (!(city.length >= 2 && city.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(city))) {
     fields.city = 'المرجو اختيار المدينة أو كتابة اسمها.';
   }
 
