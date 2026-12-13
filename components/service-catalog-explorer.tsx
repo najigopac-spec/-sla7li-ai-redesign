@@ -11,7 +11,7 @@ export function ServiceCatalogExplorer() {
   const results = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('ar');
     if (!q) return [];
-    return serviceCatalog.filter(item => item.toLocaleLowerCase('ar').includes(q)).slice(0, 60);
+    return serviceCatalog.filter(item => item.toLocaleLowerCase('ar').includes(q));
   }, [search]);
 
   const selectedServices = selectedDevice ? getDeviceServices(selectedDevice) : [];
@@ -37,8 +37,7 @@ export function ServiceCatalogExplorer() {
       {search.trim() ? (
         <div>
           <div className="mb-3 text-sm font-bold text-[#082b62]">
-            نتائج البحث ({results.length}{' '}
-            {results.length === 60 ? 'الأولى' : ''})
+            نتائج البحث: {results.length} خدمة مطابقة من أصل {serviceCatalog.length} خدمة
           </div>
           {results.length ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
