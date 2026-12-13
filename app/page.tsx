@@ -4,15 +4,9 @@ import { Button } from "@/components/ui/button";
 import { SafetyNote } from "@/components/safety-note";
 import { CraftsmanCard } from "@/components/craftsman-card";
 import { listCraftsmen } from "@/lib/directory";
+import { ServiceCatalogExplorer } from "@/components/service-catalog-explorer";
 
-const services = [
-  { icon: "❄️", title: "التبريد والمكيفات", detail: "إصلاح الثلاجات والمكيفات", href: "/diagnose" },
-  { icon: "📺", title: "التلفاز والشاشات", detail: "إصلاح التلفاز والشاشات", href: "/diagnose" },
-  { icon: "📡", title: "البارابول", detail: "تركيب وضبط أجهزة الاستقبال", href: "/diagnose" },
-  { icon: "🧺", title: "الأجهزة المنزلية", detail: "الغسالات والأفران وغيرها", href: "/diagnose" },
-  { icon: "📱", title: "الهواتف الذكية", detail: "إصلاح الهواتف والأجهزة الذكية", href: "/diagnose" },
-  { icon: "💻", title: "الحواسيب والإنترنت", detail: "إصلاح الحواسيب والشبكات", href: "/diagnose" },
-];
+
 
 const benefits = [
   ["🎧", "دعم ومساعدة", "على مدار الساعة"],
@@ -78,20 +72,7 @@ export default async function Home() {
           <p className="mt-2 text-sm text-slate-500">مجموعة من خدمات الإصلاح والصيانة في المغرب</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-          {services.map((service) => (
-            <Link
-              key={service.title}
-              href={service.href}
-              className="group flex min-h-[150px] flex-col items-center justify-center rounded-2xl border border-blue-100 bg-white p-3 text-center shadow-[0_5px_18px_rgba(8,43,98,0.07)] transition hover:-translate-y-1 hover:border-orange-300 hover:shadow-lg sm:min-h-[175px] sm:rounded-3xl sm:p-4"
-            >
-              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-3xl shadow-inner sm:h-16 sm:w-16 sm:text-4xl">{service.icon}</span>
-              <h3 className="text-sm font-black leading-6 text-[#082b62] sm:text-base">{service.title}</h3>
-              <p className="mt-1 text-[11px] leading-5 text-slate-500 sm:text-xs">{service.detail}</p>
-              <span className="mt-2 text-xs font-black text-orange-600">اكتشف الخدمة ←</span>
-            </Link>
-          ))}
-        </div>
+        <ServiceCatalogExplorer />
       </section>
 
       {/* Benefits ribbon */}

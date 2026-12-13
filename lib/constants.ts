@@ -1,17 +1,7 @@
+import { devices as serviceDevices } from './service-catalog';
 
-export const devices = [
-  'ثلاجة',
-  'مجمد',
-  'تلفاز',
-  'غسالة',
-  'نشافة',
-  'مكيف',
-  'هاتف',
-  'حاسوب',
-  'فرن',
-  'سخان الماء',
-  'جهاز آخر',
-] as const;
+
+export const devices = serviceDevices;
 
 export const cities = [
   'الدار البيضاء','الرباط','سلا','تمارة','الصخيرات','القنيطرة','سيدي قاسم','سيدي سليمان','الخميسات','تيفلت','الرماني',
